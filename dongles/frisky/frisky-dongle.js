@@ -25,7 +25,7 @@ class FriskyDongle extends globalThis.FriskyEngine {
     super();
     this.boxes = null; this.box = null; this.used = null; this.k = 0; this.sleeping = false;
     this.K = { box: 0, touch: 0.5, listen: 0, noise: 0.3, level: 0.9 };
-    this.port.onmessage = e => this.dmsg(e.data);
+    this.wait = []; this.port.onmessage = e => this.timed(e.data);
   }
   dmsg(m) {
     if (m.t === 'data' && m.name === 'boxes') { this.boxes = m.value; this.useBox(); return; }
@@ -75,7 +75,15 @@ class FriskyDongle extends globalThis.FriskyEngine {
     this.p.tines.pins[best] = Float64Array.of(a);
     this.ptr[best] = 0; this.asleep[best] = 0;
   }
+  // notes with a time ahead wait here for the block they fall in (same timing in every browser; the manifest says timed)
+  timed(m) {
+    if ((m.t === 'on' || m.t === 'off') && m.time > currentTime) { let i = this.wait.length; while (i && this.wait[i - 1].time > m.time) i--; this.wait.splice(i, 0, m); return; }
+    if (m.t === 'alloff' || (m.t === 'sleep' && m.v)) this.wait.length = 0;
+    this.dmsg(m);
+  }
+  due(n) { const end = currentTime + n / sampleRate; while (this.wait.length && this.wait[0].time < end) this.dmsg(this.wait.shift()); }
   process(inputs, outputs) {
+    this.due(outputs[0][0].length);
     if (this.sleeping || !this.p) { for (const ch of outputs[0]) ch.fill(0); return true; }
     // pull out pins that have passed their tine, so the cylinder doesn't come round and pluck again
     const pins = this.p.tines.pins, th = this.drv.thetaMod, end = this.p.geom.winEnd + 0.05;

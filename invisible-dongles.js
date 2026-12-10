@@ -41,7 +41,7 @@
     return {
       id: txt(def.id || 'dongle', 48), name: txt(def.name || def.id || 'Dongle', 64), by: txt(def.by, 80),
       about: txt(def.about, 400), link: /^https?:\/\//.test(def.link || '') ? def.link : '',
-      kind: def.kind === 'source' ? 'source' : 'effect', notes: !!def.notes, sealed: false, params: params,
+      kind: def.kind === 'source' ? 'source' : 'effect', notes: !!def.notes, timed: !!def.timed, sealed: false, params: params,
       presets: (def.presets || []).map(function (p) { return { name: txt(p.name, 40), values: p.values || {} }; }),
       worklet: def.worklet ? [].concat(def.worklet) : [], create: def.create
     };
@@ -205,6 +205,7 @@
       noteOn: function (note, vel, time) { post({ t: 'on', note: note, vel: vel, time: time }); },
       noteOff: function (note, time) { post({ t: 'off', note: note, time: time }); },
       allNotesOff: function () { post({ t: 'alloff' }); },
+      seed: function (v) { post({ t: 'seed', v: v >>> 0 }); },
       sleep: function (b) { var p = node.parameters.get('on'); if (p) p.setValueAtTime(b ? 0 : 1, ctx.currentTime); post({ t: 'sleep', v: b }); },
       dispose: function () { try { node.disconnect(); lim.output.disconnect(); } catch (e) {} if (iso) iso.close(); }
     };
@@ -230,7 +231,7 @@
     // a note with a time ahead of now waits for it here, so every dongle plays in time without having to
     // schedule (dongles may ignore time; most do)
     function later(time, fn) {
-      var wait = actx && time != null && isFinite(time) ? (time - actx.currentTime) * 1000 : 0;
+      var wait = actx && !def.timed && time != null && isFinite(time) ? (time - actx.currentTime) * 1000 : 0;
       if (wait < 4) return fn();
       var h = setTimeout(function () { timers.delete(h); fn(); }, wait); timers.add(h);
     }
@@ -245,7 +246,7 @@
       values[id] = x; push(id); emit(id, why || 'set');
     }
     var d = {
-      format: VERSION, url: url, id: def.id, name: def.name, by: def.by, about: def.about, link: def.link, kind: def.kind, notes: def.notes,
+      format: VERSION, url: url, id: def.id, name: def.name, by: def.by, about: def.about, link: def.link, kind: def.kind, notes: def.notes, timed: def.timed,
       sealed: !!def.sealed, wam: !!def.wam,
       // a Web Audio Module's own controls, if it came through the bridge
       gui: def.wam ? function () { return def.wam.createGui(); } : null,
@@ -283,6 +284,8 @@
         later(time, function () { down.add(note); call('noteOn', note, velocity, time); });
       },
       noteOff: function (note, time) { note = +note; later(time, function () { down.delete(note); call('noteOff', note, time); }); },
+      // start the dongle's own dice from n, so copies in different browsers play alike (dongles without dice ignore it)
+      seed: function (n) { call('seed', (+n || 0) >>> 0); },
       // a note with a length: on at time (or now), off dur seconds later
       note: function (note, velocity, dur, time) {
         var t0 = time != null && isFinite(time) ? time : actx ? actx.currentTime : 0;

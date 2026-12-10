@@ -34,13 +34,23 @@ class OrbitaktDongle extends AudioWorkletProcessor {
     this.K = { dub: 0.55, bpm: 86, plate: 0.5, dust: 0, bright: 0.5, level: 0.9 };
     this.apply(); this.q = []; this.pan = 0; this.asleep = false;
     this.plate = new Plate(sampleRate); this.vl = new Float32Array(128); this.vr = new Float32Array(128);
-    this.port.onmessage = e => {
-      const m = e.data;
-      if (m.t === 'set') { this.K[m.id] = m.v; this.apply(); }
-      else if (m.t === 'on') this.q.push([m.note, m.vel == null ? 0.8 : m.vel]);
-      else if (m.t === 'sleep') this.asleep = !!m.v;
-    };
+    this.seed = 0x9e3779b9;                     // its own dice, seeded, so every copy pans the same hits the same way
+    this.wait = []; this.port.onmessage = e => this.timed(e.data);
   }
+  msg(m) {
+    if (m.t === 'set') { this.K[m.id] = m.v; this.apply(); }
+    else if (m.t === 'on') this.q.push([m.note, m.vel == null ? 0.8 : m.vel]);
+    else if (m.t === 'sleep') this.asleep = !!m.v;
+    else if (m.t === 'seed') this.seed = (m.v >>> 0) || 1;
+  }
+  rnd() { let x = this.seed; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.seed = x >>> 0; return this.seed / 4294967296; }
+  // notes with a time ahead wait here for the block they fall in (same timing in every browser; the manifest says timed)
+  timed(m) {
+    if ((m.t === 'on' || m.t === 'off') && m.time > currentTime) { let i = this.wait.length; while (i && this.wait[i - 1].time > m.time) i--; this.wait.splice(i, 0, m); return; }
+    if (m.t === 'alloff' || (m.t === 'sleep' && m.v)) this.wait.length = 0;
+    this.msg(m);
+  }
+  due(n) { const end = currentTime + n / sampleRate; while (this.wait.length && this.wait[0].time < end) this.msg(this.wait.shift()); }
   apply() {
     const d = this.d, K = this.K;
     d.setParam('dub', K.dub); d.setParam('bpm', K.bpm); d.setParam('dust', K.dust); d.setParam('master', K.level * 1.4);
@@ -48,6 +58,7 @@ class OrbitaktDongle extends AudioWorkletProcessor {
   }
   process(_, outputs) {
     const o = outputs[0], L = o[0], R = o[1] || o[0], n = L.length;
+    this.due(n);
     if (this.asleep) { L.fill(0); if (R !== L) R.fill(0); return true; }
     const d = this.d;
     while (this.q.length) {
@@ -55,7 +66,7 @@ class OrbitaktDongle extends AudioWorkletProcessor {
       const nn = Math.round(note), pc = ((nn % 12) + 12) % 12, oct = Math.floor(nn / 12) - 1;
       const [kind, mul, vm] = KIT[pc];
       const f = 65.4 * Math.pow(2, oct - 4) * mul;   // the C4 octave: kick on 65 Hz, rimshot 262, hats 523, pings from 1047
-      this.pan = -this.pan * 0.9 + (Math.random() - 0.5) * 0.3;                  // hits wander a little across the stereo field
+      this.pan = -this.pan * 0.9 + (this.rnd() - 0.5) * 0.3;                  // hits wander a little across the stereo field
       d.chunkOffset = 0;
       d.trigger(kind, f, vel * vm, kind === 'kick' ? 0 : this.pan, this.K.bright);
     }

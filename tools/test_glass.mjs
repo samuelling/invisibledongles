@@ -2,7 +2,7 @@
 // each one sings at (the spectrum's peak) and how its level builds as the finger rubs.
 import fs from 'fs'; import { createRequire } from 'module';
 const sr = 48000; let Proc;
-globalThis.sampleRate = sr;
+globalThis.sampleRate = sr; globalThis.currentTime = 0;
 globalThis.AudioWorkletProcessor = class { constructor() { this.port = { postMessage() {}, onmessage: null }; } };
 globalThis.registerProcessor = (n, c) => { Proc = c; };
 const dir = new URL('../dongles/glass/', import.meta.url);
@@ -22,7 +22,7 @@ function play(note, set) {
   for (const [id, v] of Object.entries(set || {})) p.port.onmessage({ data: { t: 'set', id, v } });
   p.port.onmessage({ data: { t: 'on', note, vel: 0.8 } });
   const n = Math.ceil(2.5 * sr / 128) * 128, y = new Float32Array(n);
-  for (let o = 0; o < n; o += 128) { const out = [[new Float32Array(128), new Float32Array(128)]]; p.process([], out); y.set(out[0][0], o); }
+  for (let o = 0; o < n; o += 128) { globalThis.currentTime = o / sr; const out = [[new Float32Array(128), new Float32Array(128)]]; p.process([], out); y.set(out[0][0], o); }
   return y;
 }
 let bad = 0;

@@ -30,7 +30,7 @@ class AcousticDongle extends AudioWorkletProcessor {
     this.held = [null, null, null, null, null, null];     // the note each string is holding
     this.pending = []; this.gather = 0; this.asleep = false;
     this.room = new Room(sampleRate);
-    this.port.onmessage = e => this.msg(e.data);
+    this.wait = []; this.port.onmessage = e => this.timed(e.data);
   }
   msg(m) {
     if (m.t === 'set') {
@@ -77,7 +77,15 @@ class AcousticDongle extends AudioWorkletProcessor {
         style: finger ? 'finger' : 'pick', t: now + 0.003 + (finger ? 0.004 * k : this.P.speed * k / Math.max(1, chord.length - 1) * (chord.length > 1 ? 1 : 0)) });
     });
   }
+  // notes with a time ahead wait here for the block they fall in (same timing in every browser; the manifest says timed)
+  timed(m) {
+    if ((m.t === 'on' || m.t === 'off') && m.time > currentTime) { let i = this.wait.length; while (i && this.wait[i - 1].time > m.time) i--; this.wait.splice(i, 0, m); return; }
+    if (m.t === 'alloff' || (m.t === 'sleep' && m.v)) this.wait.length = 0;
+    this.msg(m);
+  }
+  due(n) { const end = currentTime + n / sampleRate; while (this.wait.length && this.wait[0].time < end) this.msg(this.wait.shift()); }
   process(_, outputs) {
+    this.due(outputs[0][0].length);
     const o = outputs[0], L = o[0], R = o[1] || o[0], n = L.length;
     if (this.pending.length && currentTime >= this.gather) this.strum();
     if (this.eng.clock === 0) this.eng.clock = Math.round(currentTime * sampleRate);

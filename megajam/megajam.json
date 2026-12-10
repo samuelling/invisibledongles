@@ -1,0 +1,41 @@
+{
+  "megajam": 1,
+  "id": "dongles",
+  "name": "Invisible Dongles",
+  "by": "Sam Ling",
+  "private": false,
+  "instruments": [
+    {
+      "id": "glass",
+      "file": "bridge.js",
+      "arg": "glass",
+      "name": "Glass harp",
+      "family": "Invisible Dongles",
+      "blurb": "Eight simulated wine glasses"
+    },
+    {
+      "id": "acoustic",
+      "file": "bridge.js",
+      "arg": "acoustic",
+      "name": "Acoustic",
+      "family": "Invisible Dongles",
+      "blurb": "A physically modelled acoustic guitar: six strings, a pick or fingers, and a wooden body, all computed"
+    },
+    {
+      "id": "frisky",
+      "file": "bridge.js",
+      "arg": "frisky",
+      "name": "Frisky",
+      "family": "Invisible Dongles",
+      "blurb": "The music box from Frisky, played from keys: every note puts a pin on the turning cylinder in front of its tine, and the pin plucks it"
+    },
+    {
+      "id": "orbitakt",
+      "file": "bridge.js",
+      "arg": "orbitakt",
+      "name": "Orbitakt kit",
+      "family": "Invisible Dongles",
+      "blurb": "The drums and dub echo from Orbitakt, played from keys instead of by satellites"
+    }
+  ]
+}

@@ -26,7 +26,7 @@ class GlassHarp extends AudioWorkletProcessor {
     this.P = { pressure: 1, speed: 1, wet: 1, strike: 0, room: 0.3, level: 0.9 };
     this.room = new Room(sampleRate); this.asleep = false;
     this.tL = new Float32Array(128); this.tR = new Float32Array(128); this.tail = 0;
-    this.port.onmessage = e => this.msg(e.data);
+    this.wait = []; this.port.onmessage = e => this.timed(e.data);
   }
   msg(m) {
     if (m.t === 'sleep') { this.asleep = !!m.v; if (this.asleep) this.msg({ t: 'alloff' }); return; }
@@ -79,7 +79,15 @@ class GlassHarp extends AudioWorkletProcessor {
     const n = Math.round(note);
     this.held.forEach((h, i) => { if (h && h.note === n) { if (h.rub) this.voices[i].setFinger({ down: false }); this.held[i] = null; } });
   }
+  // notes with a time ahead wait here for the block they fall in (same timing in every browser; the manifest says timed)
+  timed(m) {
+    if ((m.t === 'on' || m.t === 'off') && m.time > currentTime) { let i = this.wait.length; while (i && this.wait[i - 1].time > m.time) i--; this.wait.splice(i, 0, m); return; }
+    if (m.t === 'alloff' || (m.t === 'sleep' && m.v)) this.wait.length = 0;
+    this.msg(m);
+  }
+  due(n) { const end = currentTime + n / sampleRate; while (this.wait.length && this.wait[0].time < end) this.msg(this.wait.shift()); }
   process(inp, out) {
+    this.due(out[0][0].length);
     const o = out[0], L = o[0], R = o[1] || o[0], n = L.length;
     L.fill(0); if (R !== L) R.fill(0);
     if (this.tL.length !== n) { this.tL = new Float32Array(n); this.tR = new Float32Array(n); }

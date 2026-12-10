@@ -33,6 +33,9 @@ Snap one app's sound engine into another. A **dongle** is a small package at an 
 ## Apps that take dongles
 
 - [Witness](https://linglab.org/witness/): its third voice, Dongles, routes the voice through any of the sealed effects it carries (Crest, Scratch), in any order.
+- [Rightmare](https://linglab.org/rightmare/): under Whose voice, his voice goes through crest, pitch, robot voice and scratch, in any order. The mouth keeps its timing.
+- [Nematone](https://linglab.org/nematone/): the glass harp, Acoustic, Frisky or Orbitakt can play the worms' chord voices, bass, egg-laying or the hunters' bites, and the whole plate can go through an effect chain.
+- [MEGAjam](https://linglab.org/jamjam/): the four instruments hang on its gear wall as a library (`megajam/`), and every jammer hears the same thing.
 
 ## Testing
 
