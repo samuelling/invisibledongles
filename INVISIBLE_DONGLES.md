@@ -18,7 +18,9 @@ It is a sibling of **Invisible Hands** (https://linglab.org/invisiblehands/), wh
 Two kinds:
 
 - `effect`: sound in, sound out (a crest, a tape, a room).
-- `source`: sound out only (an instrument, a voice).
+- `source`: sound out only (an instrument, a drone, a voice).
+
+Either kind can also take **notes** (`notes: true`): then it is played, like an instrument (the glass harp).
 
 ## Part A. Plug a dongle into an app (a host)
 
@@ -39,7 +41,9 @@ crest.output.connect(whereverItGoes);
    - `crest.preset(name)`; `crest.presets` lists them; `crest.params` lists the knobs: `{id, label, min, max, value, unit, curve, step, kind}`.
    - `crest.on((id, value, why) => …)` fires on every change; `why` is `'hand'`, `'hands'`, `'preset'` or `'set'`.
    - `crest.sleep(true)` when the app isn't using it (saves the phone's battery); `crest.sleep(false)` to wake it.
+   - Notes, for a dongle with `crest.notes === true`: `d.noteOn(note, velocity, time)`, `d.noteOff(note, time)`, `d.allNotesOff()`. `note` is a MIDI number (fractions allowed; a dongle may round), `velocity` 0..1 (default 0.8; 0 means off), `time` an optional AudioContext time that a dongle may ignore. `d.midi(data)` takes raw MIDI bytes (a Web MIDI message's `data`): note on, note off, and controllers 120/123 (all off). Sleeping or disposing a dongle releases its notes.
 4. UI: `InvisibleDongles.panel(crest)` returns a plain element (name, maker with a link, preset chips, one slider per knob) that takes the host page's font and colour. Put it where the app keeps its sound settings. **Always show the maker's credit** (`crest.by`, linked to `crest.link`); the panel does. Pass `{ head: false }` to drop its header if you show the credit yourself, `{ only: ['length', 'capture'] }` to show some knobs.
+   For a dongle with notes, `InvisibleDongles.keys(d, { from: 60, octaves: 2 })` returns a keyboard: on-screen keys (mouse and multi-touch), the computer's keys (A W S E D F T G Y H U J K O L P ;, with Z and X to shift octaves; ignored while typing in a text field) and a "Use a MIDI keyboard" button where the browser has Web MIDI. Call `.destroy()` on it when you take it away.
 5. Swapping dongles: `const s = InvisibleDongles.socket(ctx, { empty: 'mute' })` gives a fixed `s.input`/`s.output` in the chain; `await s.plug(urlOrDongle)`, `s.unplug()`, `s.dongle`. `empty: 'pass'` lets sound through while nothing is plugged in; `'mute'` doesn't. **Use `'mute'` in anything that disguises or hides sound**: the raw input must never reach the output.
 6. Invisible Hands (optional): add the knobs to the app's Hands controls, and give the panel `hands` so each knob wears the mark:
 
@@ -63,6 +67,7 @@ export default {
   about: 'One or two plain sentences.',
   link: 'https://…',           // optional: where the idea or the full piece lives
   kind: 'effect',              // 'effect' or 'source'
+  notes: false,                // optional: true if it can be played
   worklet: './crest-worklet.js',          // optional: string or array, relative to this file; added before create()
   params: [
     { id: 'length', label: 'Airway length', min: 0.25, max: 3.2, value: 2.6, unit: 'm', curve: 'log', step: 0.01 }
@@ -75,6 +80,9 @@ export default {
       output: node,
       set(id, value) { /* value is in the knob's units, already clamped */ },
       sleep(asleep) { /* optional: stop computing */ },
+      noteOn(note, velocity, time) { /* with notes: true */ },
+      noteOff(note, time) { /* with notes: true */ },
+      allNotesOff() { /* optional: the library calls noteOff for each held note otherwise */ },
       dispose() { /* optional */ }
     };
   }
@@ -90,7 +98,8 @@ Rules for makers:
 5. **Level**: an effect should come out about as loud as it went in, and never above 0 dBFS. Soft-limit resonant peaks.
 6. **Mono in, mono out** unless you need stereo; hosts expect a voice in and a voice out.
 7. **Credit**: `by` is the person whose idea or model it is. If the dongle ports someone's published work, say so in `about` and `link` to it.
-8. Add it to `dongles.json` on the site (id, name, by, kind, url, about) so it shows on the shelf.
+8. **Notes**: with `notes: true`, implement `noteOn` and `noteOff`. Out-of-range notes fold into range or are ignored; never throw. A held note keeps sounding until `noteOff`; overlapping notes are allowed (steal the oldest voice if you run out).
+9. Add it to `dongles.json` on the site (id, name, by, kind, url, about) so it shows on the shelf.
 
 ## Files
 

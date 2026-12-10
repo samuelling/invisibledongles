@@ -38,7 +38,7 @@
     return {
       id: txt(def.id || 'dongle', 48), name: txt(def.name || def.id || 'Dongle', 64), by: txt(def.by, 80),
       about: txt(def.about, 400), link: /^https?:\/\//.test(def.link || '') ? def.link : '',
-      kind: def.kind === 'source' ? 'source' : 'effect', params: params,
+      kind: def.kind === 'source' ? 'source' : 'effect', notes: !!def.notes, params: params,
       presets: (def.presets || []).map(function (p) { return { name: txt(p.name, 40), values: p.values || {} }; }),
       worklet: def.worklet ? [].concat(def.worklet) : [], create: def.create
     };
@@ -83,7 +83,8 @@
   }
 
   function wrap(def, url, opts) {
-    var values = {}, listeners = [], asleep = false, inst = null, attaching = null;
+    var values = {}, listeners = [], asleep = false, inst = null, attaching = null, down = new Set();
+    function call(fn, a, b, c) { if (inst && typeof inst[fn] === 'function') { try { inst[fn](a, b, c); } catch (e) { if (root.console) root.console.error(e); } } }
     def.params.forEach(function (p) { values[p.id] = p.value; });
     function param(id) { for (var i = 0; i < def.params.length; i++) if (def.params[i].id === id) return def.params[i]; return null; }
     function emit(id, why) { listeners.slice().forEach(function (fn) { try { fn(id, values[id], why); } catch (e) { if (root.console) root.console.error(e); } }); }
@@ -94,7 +95,7 @@
       values[id] = x; push(id); emit(id, why || 'set');
     }
     var d = {
-      format: VERSION, url: url, id: def.id, name: def.name, by: def.by, about: def.about, link: def.link, kind: def.kind,
+      format: VERSION, url: url, id: def.id, name: def.name, by: def.by, about: def.about, link: def.link, kind: def.kind, notes: def.notes,
       params: def.params, presets: def.presets,
       get input() { return inst ? inst.input || null : null; },
       get output() { return inst ? inst.output : null; },
@@ -119,9 +120,26 @@
       },
       values: function () { var o = {}; Object.keys(values).forEach(function (k) { o[k] = values[k]; }); return o; },
       on: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; },
+      // notes, for dongles with notes: true. note is a MIDI number (fractions allowed), velocity 0..1,
+      // time an optional AudioContext time (a hint; a dongle may play it at once)
+      noteOn: function (note, velocity, time) {
+        note = +note; if (!isFinite(note)) return;
+        velocity = velocity == null ? 0.8 : clamp(+velocity || 0, 0, 1);
+        if (velocity === 0) return d.noteOff(note, time);
+        down.add(note); call('noteOn', note, velocity, time);
+      },
+      noteOff: function (note, time) { note = +note; down.delete(note); call('noteOff', note, time); },
+      allNotesOff: function () { down.clear(); if (inst && inst.allNotesOff) call('allNotesOff'); else down.forEach(function (n) { call('noteOff', n); }); },
+      // raw MIDI bytes (a Web MIDI message's data): note on/off, all notes off
+      midi: function (data) {
+        var st = data[0] & 0xf0, a = data[1], b = data[2];
+        if (st === 0x90 && b > 0) d.noteOn(a, b / 127);
+        else if (st === 0x80 || (st === 0x90 && b === 0)) d.noteOff(a);
+        else if (st === 0xb0 && (a === 123 || a === 120)) d.allNotesOff();
+      },
       get asleep() { return asleep; },
-      sleep: function (b) { asleep = !!b; if (inst) { try { inst.sleep && inst.sleep(asleep); } catch (e) {} } },
-      dispose: function () { listeners = []; if (inst) { try { inst.dispose && inst.dispose(); } catch (e) {} } inst = null; attaching = null; },
+      sleep: function (b) { asleep = !!b; if (asleep) d.allNotesOff(); if (inst) { try { inst.sleep && inst.sleep(asleep); } catch (e) {} } },
+      dispose: function () { d.allNotesOff(); listeners = []; if (inst) { try { inst.dispose && inst.dispose(); } catch (e) {} } inst = null; attaching = null; },
       // knobs as Invisible Hands controls: InvisibleHands.create({ params: [...mine, ...crest.handsParams()] })
       handsParams: function (o) {
         o = o || {}; var pre = o.prefix == null ? def.id + '-' : o.prefix, lab = o.label == null ? def.name + ' ' : o.label;
@@ -196,11 +214,20 @@
       '.idg-presets button[aria-pressed=true]{background:var(--idg-violet,#5B3FB0);border-color:var(--idg-violet,#5B3FB0);color:#fff}' +
       '.idg-knob{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}' +
       '.idg-knob span{display:inline-flex;align-items:center;gap:6px}.idg-knob output{font-variant-numeric:tabular-nums;opacity:.8;font-size:.9em}' +
-      '.idg-knob input{grid-column:1/-1;width:100%;accent-color:var(--idg-violet,#5B3FB0)}';
+      '.idg-knob input{grid-column:1/-1;width:100%;accent-color:var(--idg-violet,#5B3FB0)}' +
+      '.idg-toggle{grid-template-columns:auto minmax(0,1fr);cursor:pointer}.idg-toggle input{grid-column:auto;width:18px;height:18px;margin:0}' +
+      '.idg-keys{display:grid;gap:8px}.idg-kb{position:relative;height:120px;user-select:none;-webkit-user-select:none;touch-action:none}' +
+      '.idg-kb i{position:absolute;top:0;box-sizing:border-box;border:1.5px solid currentColor;border-radius:0 0 5px 5px}' +
+      '.idg-kb i.w{height:100%;background:var(--idg-cut,#fff)}.idg-kb i.b{height:62%;background:currentColor;z-index:1}' +
+      '.idg-kb i.on{background:var(--idg-violet,#5B3FB0)!important;border-color:var(--idg-violet,#5B3FB0)}' +
+      '.idg-kb i span{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;opacity:.55;pointer-events:none}' +
+      '.idg-krow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.86em}' +
+      '.idg-krow button{font:inherit;padding:4px 10px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}';
     document.head.appendChild(css);
   }
 
   function fmt(p, x) {
+    if (p.kind === 'toggle') return x >= (p.min + p.max) / 2 ? 'on' : 'off';
     var d = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : 2;
     if (p.unit === 'st') return (x > 0 ? '+' : '') + x.toFixed(d) + ' st';
     return x.toFixed(d) + (p.unit ? (p.unit === '×' ? '×' : ' ' + p.unit) : '');
@@ -242,21 +269,86 @@
       var row = document.createElement('label'); row.className = 'idg-knob';
       var name = document.createElement('span'); name.textContent = p.label;
       if (o.hands) name.appendChild(o.hands.tag(prefix + p.id));
-      var out = document.createElement('output');
-      var r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = 1; r.step = 0.001;
-      r.value = d.getNorm(p.id); out.textContent = fmt(p, d.get(p.id));
-      r.addEventListener('input', function () {
-        d.setNorm(p.id, +r.value, 'hand'); chips.forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
-        if (o.hands) o.hands.recenter(prefix + p.id);
-      });
-      row.appendChild(name); row.appendChild(out); row.appendChild(r); box.appendChild(row);
+      var out = document.createElement('output'), r = document.createElement('input');
+      var hand = function () { chips.forEach(function (c) { c.setAttribute('aria-pressed', 'false'); }); if (o.hands) o.hands.recenter(prefix + p.id); };
+      if (p.kind === 'toggle') {
+        row.className = 'idg-knob idg-toggle';
+        r.type = 'checkbox'; r.checked = d.getNorm(p.id) >= 0.5;
+        r.addEventListener('change', function () { d.setNorm(p.id, r.checked ? 1 : 0, 'hand'); hand(); });
+        row.appendChild(r); row.appendChild(name);
+      } else {
+        r.type = 'range'; r.min = 0; r.max = 1; r.step = 0.001; r.value = d.getNorm(p.id); out.textContent = fmt(p, d.get(p.id));
+        r.addEventListener('input', function () { d.setNorm(p.id, +r.value, 'hand'); hand(); });
+        row.appendChild(name); row.appendChild(out); row.appendChild(r);
+      }
+      box.appendChild(row);
       rows[p.id] = { r: r, out: out, p: p };
     });
     d.on(function (id, x, why) {
       var row = rows[id]; if (!row) return;
+      if (row.p.kind === 'toggle') { row.r.checked = d.getNorm(id) >= 0.5; return; }
       if (why !== 'hand') row.r.value = d.getNorm(id);
       row.out.textContent = fmt(row.p, x);
     });
+    return box;
+  }
+
+  // A keyboard for dongles with notes: on-screen keys (mouse and multi-touch), the computer's keys
+  // (A W S E D F T G Y H U J K O L P ; , Z and X shift octaves), and any MIDI keyboard the browser can see.
+  function keys(d, o) {
+    o = o || {}; style();
+    var box = document.createElement('div'); box.className = 'idg-keys';
+    var base = o.from == null ? 60 : o.from, octaves = o.octaves || 2, vel = o.velocity || 0.8;
+    var kb = document.createElement('div'); kb.className = 'idg-kb'; kb.setAttribute('aria-label', d.name + ' keyboard');
+    var els = {}, whites = [], W = 0;
+    var BL = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 };
+    function build() {
+      kb.textContent = ''; els = {}; whites = [];
+      for (var m = base; m <= base + 12 * octaves; m++) if (!BL[m % 12]) whites.push(m);
+      W = 100 / whites.length;
+      whites.forEach(function (m, i) { var k = document.createElement('i'); k.className = 'w'; k.style.left = i * W + '%'; k.style.width = W + '%'; if (m % 12 === 0) { var t = document.createElement('span'); t.textContent = 'C' + (m / 12 - 1); k.appendChild(t); } els[m] = k; kb.appendChild(k); });
+      whites.forEach(function (m, i) { if (BL[(m + 1) % 12] && m + 1 <= base + 12 * octaves) { var k = document.createElement('i'); k.className = 'b'; k.style.left = (i + 0.68) * W + '%'; k.style.width = W * 0.64 + '%'; els[m + 1] = k; kb.appendChild(k); } });
+    }
+    build();
+    var lit = function (m, on) { if (els[m]) els[m].classList.toggle('on', on); };
+    var on = function (m, v) { d.noteOn(m, v == null ? vel : v); lit(m, true); };
+    var off = function (m) { d.noteOff(m); lit(m, false); };
+    var ptrs = new Map();
+    function at(e) { var el = document.elementFromPoint(e.clientX, e.clientY); for (var m in els) if (els[m] === el) return +m; return null; }
+    kb.addEventListener('pointerdown', function (e) { e.preventDefault(); var m = at(e); if (m == null) return; try { kb.setPointerCapture(e.pointerId); } catch (x) {} ptrs.set(e.pointerId, m); on(m); });
+    kb.addEventListener('pointermove', function (e) { if (!ptrs.has(e.pointerId)) return; var m = at(e), old = ptrs.get(e.pointerId); if (m != null && m !== old) { off(old); ptrs.set(e.pointerId, m); on(m); } });
+    var up = function (e) { if (!ptrs.has(e.pointerId)) return; off(ptrs.get(e.pointerId)); ptrs.delete(e.pointerId); };
+    kb.addEventListener('pointerup', up); kb.addEventListener('pointercancel', up);
+    // computer keys
+    var MAP = 'awsedftgyhujkolp;'.split(''), shift = 0, held = {};
+    function typing(e) { var t = e.target; return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'range' && t.type !== 'checkbox'); }
+    function kd(e) {
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || e.repeat) return;
+      var k = e.key.toLowerCase();
+      if (k === 'z' || k === 'x') { shift = Math.max(-3, Math.min(3, shift + (k === 'z' ? -1 : 1))); oct.textContent = octName(); return; }
+      var i = MAP.indexOf(k); if (i < 0 || held[k] != null) return;
+      var m = base + 12 * shift + i; held[k] = m; on(m); e.preventDefault();
+    }
+    function ku(e) { var k = e.key.toLowerCase(); if (held[k] == null) return; off(held[k]); delete held[k]; }
+    if (o.computerKeys !== false) { root.addEventListener('keydown', kd); root.addEventListener('keyup', ku); root.addEventListener('blur', function () { for (var k in held) off(held[k]); held = {}; }); }
+    var row = document.createElement('div'); row.className = 'idg-krow';
+    var oct = document.createElement('span');
+    function octName() { return 'Keys A–; play from C' + (Math.floor(base / 12) - 1 + shift) + ' · Z/X shift'; }
+    oct.textContent = octName();
+    row.appendChild(oct);
+    if (o.midi !== false && typeof navigator !== 'undefined' && navigator.requestMIDIAccess) {
+      var mb = document.createElement('button'); mb.type = 'button'; mb.textContent = 'Use a MIDI keyboard';
+      mb.addEventListener('click', function () {
+        navigator.requestMIDIAccess().then(function (acc) {
+          var names = [];
+          var hook = function () { names = []; acc.inputs.forEach(function (inp) { inp.onmidimessage = function (ev) { d.midi(ev.data); var st = ev.data[0] & 0xf0; if (st === 0x90 || st === 0x80) lit(ev.data[1], st === 0x90 && ev.data[2] > 0); }; names.push(inp.name); }); mb.textContent = names.length ? 'MIDI: ' + names.join(', ') : 'No MIDI keyboard found'; };
+          hook(); acc.onstatechange = hook;
+        }, function () { mb.textContent = 'MIDI not allowed'; });
+      });
+      row.appendChild(mb);
+    }
+    box.appendChild(kb); box.appendChild(row);
+    box.destroy = function () { root.removeEventListener('keydown', kd); root.removeEventListener('keyup', ku); d.allNotesOff(); };
     return box;
   }
 
@@ -265,6 +357,6 @@
     return fetch(url || 'https://linglab.org/invisibledongles/dongles.json').then(function (r) { return r.json(); });
   }
 
-  root.InvisibleDongles = { version: VERSION, load: load, socket: socket, panel: panel, icon: function (o) { return icon(o); },
+  root.InvisibleDongles = { version: VERSION, load: load, socket: socket, panel: panel, keys: keys, icon: function (o) { return icon(o); },
     catalogue: catalogue, toNorm: toNorm, fromNorm: fromNorm };
 })(typeof window !== 'undefined' ? window : globalThis);

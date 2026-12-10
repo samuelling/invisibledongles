@@ -8,6 +8,15 @@
       "kind": "effect",
       "url": "https://linglab.org/invisibledongles/dongles/crest/dongle.js",
       "about": "Your voice through a crane's windpipe or a Parasaurolophus crest. Narrow passages pull it onto the tube's notes; wide ones only colour it."
+    },
+    {
+      "id": "glass",
+      "name": "Glass harp",
+      "by": "Sam Ling",
+      "kind": "source",
+      "notes": true,
+      "url": "https://linglab.org/invisibledongles/dongles/glass/dongle.js",
+      "about": "Eight simulated wine glasses from GlassHouse. A key pours one to pitch and a wet fingertip rubs it until it sings. D3 to C6."
     }
   ],
   "hosts": [
@@ -19,7 +28,7 @@
     {
       "name": "This page",
       "url": "https://linglab.org/invisibledongles/#try",
-      "about": "A bench to try any dongle on a microphone, a buzzing flap or a sound file."
+      "about": "A bench to try any dongle: a microphone, a buzzing flap or a sound file through the crest, or the glass harp from the keys."
     }
   ]
 }

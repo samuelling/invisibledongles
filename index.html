@@ -94,10 +94,11 @@ footer a { color: inherit; }
 <main class="wrap">
   <section class="sect" id="try">
     <span class="num">01 · Try one</span>
-    <h2>Your voice through a crest</h2>
-    <p class="sub">The first dongle is Jan Brascamp's airway model: a crane's windpipe, or the hollow crest of Parasaurolophus, running live on whatever you plug in.</p>
+    <h2>Plug one in here</h2>
+    <p class="sub">Two on the shelf so far: Jan Brascamp's crest, which changes any sound you put through it, and a glass harp you play.</p>
+    <div class="srcs" id="pick" role="group" aria-label="Dongle" style="margin-top:16px"></div>
     <div class="bench">
-      <div class="card">
+      <div class="card" id="effectCard">
         <h3>1 · Pick a sound</h3>
         <div class="srcs" role="group" aria-label="Sound source">
           <button class="btn" data-src="mic" aria-pressed="false">Microphone</button>
@@ -105,15 +106,16 @@ footer a { color: inherit; }
           <button class="btn" data-src="file" aria-pressed="false">A sound file…</button>
           <input id="file" type="file" accept="audio/*" hidden>
         </div>
-        <p class="note"><b>Wear headphones.</b> The adult crest sits around 30 to 100 Hz, which laptop and phone speakers barely play, and a microphone near speakers howls.</p>
+        <p class="note" id="phones"><b>Wear headphones.</b> The adult crest sits around 30 to 100 Hz, which laptop and phone speakers barely play, and a microphone near speakers howls.</p>
         <div class="chain" aria-hidden="true"><span id="cSrc">no sound</span> → <span class="on">crest dongle</span> → <span>your ears</span></div>
         <label class="bypass"><input type="checkbox" id="bypass"> Unplug the dongle (hear the sound as it goes in)</label>
+        <div id="playBox" hidden></div>
         <canvas class="spec" id="spec" width="900" height="394" aria-label="Spectrum of what you hear, with the airway's resonances marked"></canvas>
-        <div class="legend"><span><i style="background:var(--violet)"></i>what comes out</span><span><i style="background:var(--red)"></i>the airway's resonances</span></div>
+        <div class="legend"><span><i style="background:var(--violet)"></i>what comes out</span><span><i style="background:var(--red)"></i>the crest's airway resonances</span></div>
         <p class="err" id="err" hidden></p>
       </div>
       <div class="card">
-        <h3>2 · Turn the dongle</h3>
+        <h3 id="knobsHead">2 · Turn the dongle</h3>
         <div id="knobs"><p class="note">Loading the dongle…</p></div>
         <div class="hands-box" id="handsBox" hidden>
           <p class="note" style="margin:0 0 8px">Let someone else turn these knobs, from anywhere, with <a href="https://linglab.org/invisiblehands/">Invisible Hands</a>:</p>
@@ -147,6 +149,7 @@ crest.preset('Adult, narrow');        // or crest.set('length', 1.5)
 settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</code></pre>
     <div class="prose" style="margin-top:14px">
       <p>To hand the knobs to Invisible Hands, add them to your list: <code>InvisibleHands.create({ params: [...mine, ...crest.handsParams()] })</code>, and pass <code>{ hands }</code> to the panel so each knob wears the mark.</p>
+      <p>A dongle with notes, like the glass harp, is played: <code>harp.noteOn(60, 0.8)</code>, <code>harp.noteOff(60)</code>, or hand it raw MIDI with <code>harp.midi(event.data)</code>. <code>InvisibleDongles.keys(harp)</code> gives an on-screen keyboard that also takes the computer's keys and a MIDI keyboard.</p>
       <p>To let people swap dongles, use a socket: <code>const s = InvisibleDongles.socket(audioCtx, { empty: 'mute' })</code>, then <code>s.plug(url)</code> and <code>s.unplug()</code>. Use <code>'mute'</code> wherever the raw sound must never reach the speakers.</p>
       <p><b>A dongle is code that runs in your page</b>, with your page's access to the microphone. Plug in only dongles you trust, and keep a copy in your own app (as Witness does) rather than loading one from an address that could change.</p>
     </div>
@@ -161,6 +164,7 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
   id: 'crest', name: 'Crest', by: 'Jan Brascamp',
   link: 'https://janbrascamp.github.io/windpipes-and-crests/',
   kind: 'effect',                   // 'effect' (sound in, sound out) or 'source' (sound out)
+  notes: false,                     // true: it can be played (noteOn / noteOff, like the glass harp)
   worklet: './crest-worklet.js',    // loaded first, next to this file
   params: [
     { id: 'length', label: 'Airway length', min: 0.25, max: 3.2, value: 2.6, unit: 'm', curve: 'log' }
@@ -213,32 +217,62 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
   } catch (e) { $('dongleList').textContent = 'The list did not load.'; }
 
   // ---- the bench ----
-  let ctx, crest, sock, dry, analyser, srcNode, srcStop, current = null, hands;
+  let ctx, sock, analyser, srcNode, srcStop, current = null, hands, kb = null;
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC({ latencyHint: 'interactive' });
   sock = InvisibleDongles.socket(ctx, { empty: 'pass' });
   analyser = ctx.createAnalyser(); analyser.fftSize = 16384; analyser.smoothingTimeConstant = 0.6;
   const out = ctx.createGain(); out.gain.value = 0.9;
   sock.output.connect(out); out.connect(analyser); out.connect(ctx.destination);
+  // every dongle on the shelf, loaded without sound until it is plugged in
+  const SHELF = [['crest', 'dongles/crest/dongle.js', 'Adult, narrow'], ['glass', 'dongles/glass/dongle.js', 'Armonica']];
+  const D = {};
   try {
-    crest = await sock.plug('dongles/crest/dongle.js', { preset: 'Adult, narrow' });
-  } catch (e) { $('knobs').textContent = 'The dongle did not load: ' + e.message; return; }
-  crest.sleep(true);
-
-  // Invisible Hands: the crest's knobs, movable by anyone in the room
+    for (const [id, url, pre] of SHELF) D[id] = await InvisibleDongles.load(null, url, { preset: pre });
+  } catch (e) { $('knobs').textContent = 'A dongle did not load: ' + e.message; return; }
+  // Invisible Hands: every dongle's knobs, movable by anyone in the room
   if (window.InvisibleHands) {
-    hands = InvisibleHands.create({ app: 'invisible-dongles', name: 'Invisible Dongles · Crest', params: crest.handsParams() });
+    hands = InvisibleHands.create({ app: 'invisible-dongles', name: 'Invisible Dongles', params: Object.values(D).flatMap(d => d.handsParams()) });
     $('handsBox').hidden = false; $('handsBox').append(hands.panel());
   }
-  $('knobs').replaceChildren(InvisibleDongles.panel(crest, { hands }));
-  const presetBtn = [...document.querySelectorAll('.idg-presets button')].find(b => b.textContent === 'Adult, narrow');
-  if (presetBtn) presetBtn.setAttribute('aria-pressed', 'true');
+  let dg = null;
+  const bypassed = () => $('bypass').checked;
+  async function choose(id) {
+    if (kb) { kb.destroy(); kb = null; }
+    if (dg) dg.sleep(true);
+    dg = D[id];
+    $('knobs').replaceChildren(InvisibleDongles.panel(dg, { hands }));
+    const pre = SHELF.find(x => x[0] === id)[2];
+    for (const b of $('knobs').querySelectorAll('.idg-presets button')) if (b.textContent === pre) b.setAttribute('aria-pressed', 'true');
+    document.querySelectorAll('#pick button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+    const effect = dg.kind === 'effect';
+    for (const el of ['.srcs[aria-label="Sound source"]', '.chain', '.bypass', '#phones']) document.querySelector(el).hidden = !effect;
+    $('effectCard').querySelector('h3').textContent = effect ? '1 · Pick a sound' : '1 · Play it';
+    $('playBox').hidden = effect;
+    if (!effect) { stopSource(); document.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', 'false')); }
+    $('bypass').checked = false;
+    try { await sock.plug(dg); } catch (e) { $('err').textContent = 'The dongle did not start: ' + e.message; $('err').hidden = false; return; }
+    if (!effect) {
+      kb = InvisibleDongles.keys(dg, { from: 60, octaves: 2 });
+      $('playBox').replaceChildren(kb);
+      kb.addEventListener('pointerdown', () => ctx.resume(), true);
+      addEventListener('keydown', () => ctx.resume(), { once: true });
+      dg.sleep(false);
+    } else dg.sleep(!current);
+  }
+  for (const [id] of SHELF) {
+    const b = document.createElement('button'); b.className = 'btn'; b.dataset.id = id; b.setAttribute('aria-pressed', 'false');
+    b.append(InvisibleDongles.icon({ size: 18 }), D[id].name + (D[id].by ? ' · ' + D[id].by : ''));
+    b.addEventListener('click', () => choose(id));
+    $('pick').append(b);
+  }
+  await choose(new URLSearchParams(location.search).get('dongle') === 'glass' ? 'glass' : 'crest');
 
   $('bypass').addEventListener('change', async () => {
-    if ($('bypass').checked) sock.unplug(); else { await sock.plug(crest); crest.sleep(!current); }
+    if ($('bypass').checked) sock.unplug(); else { await sock.plug(dg); dg.sleep(!current); }
   });
 
-  function stopSource() { if (srcStop) srcStop(); srcStop = null; if (srcNode) { try { srcNode.disconnect(); } catch (e) {} } srcNode = null; current = null; crest.sleep(true); $('cSrc').textContent = 'no sound'; }
+  function stopSource() { if (srcStop) srcStop(); srcStop = null; if (srcNode) { try { srcNode.disconnect(); } catch (e) {} } srcNode = null; current = null; if (dg && dg.kind === 'effect') dg.sleep(true); $('cSrc').textContent = 'no sound'; }
 
   // a vibrating flap, like the source on Jan's page: a buzz whose pitch drifts slowly up and down
   function flap() {
@@ -281,7 +315,7 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
     }
     current = kind;
     srcNode.connect(sock.input);
-    crest.sleep(false);
+    dg.sleep(false);
     document.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.src === kind)));
   }
   document.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => {
@@ -299,7 +333,7 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
     g2.font = '20px "Courier Prime", monospace'; g2.fillStyle = css('--muted');
     for (const f of [30, 50, 100, 200, 500, 1000]) { g2.fillRect(x(f), H - 26, 1, 8); g2.fillText(f >= 1000 ? f / 1000 + 'k' : f, x(f) + 4, H - 8); }
     // resonances: odd multiples of c / 4L
-    const L = bypassed() ? 0 : crest.get('length');
+    const L = bypassed() || dg.id !== 'crest' ? 0 : dg.get('length');
     if (L) {
       g2.fillStyle = css('--red'); g2.globalAlpha = 0.55;
       const F1 = 350 / (4 * L);
@@ -318,7 +352,6 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
     g2.strokeStyle = css('--violet'); g2.lineWidth = 3; g2.stroke();
     requestAnimationFrame(draw);
   }
-  const bypassed = () => $('bypass').checked;
   draw();
 })();
 </script>
