@@ -1,18 +1,37 @@
 // Glass harp: eight simulated glasses (GlassHouse's physics). A note pours one of them to pitch and a
 // fingertip rubs its rim (or a stick strikes it). Needs glass-dsp.js loaded first, in the same worklet scope.
+// A sealed dongle (dongle.json): this and glass-dsp.js are all its code, and both run only on the audio
+// thread. The note table (glass-table.json) arrives as a 'data' message; the room is a small reverb in here.
 const TAU = Math.PI * 2;
+
+// a small stereo room: four combs and two allpasses per side (tunings scaled from 44.1 kHz)
+class Room {
+  constructor(sr) {
+    const k = sr / 44100, mk = n => ({ b: new Float32Array(Math.max(8, Math.round(n * k))), i: 0, f: 0 });
+    this.c = [[1116, 1188, 1277, 1356], [1139, 1211, 1300, 1379]].map(side => side.map(mk));
+    this.a = [[556, 441], [579, 464]].map(side => side.map(mk));
+  }
+  run(x, side) {
+    let y = 0;
+    for (const c of this.c[side]) { const o = c.b[c.i]; c.f = o * 0.7 + c.f * 0.3; c.b[c.i] = x + c.f * 0.84; c.i = (c.i + 1) % c.b.length; y += o; }
+    for (const a of this.a[side]) { const o = a.b[a.i]; a.b[a.i] = y + o * 0.5; a.i = (a.i + 1) % a.b.length; y = o - y; }
+    return y;
+  }
+}
 
 class GlassHarp extends AudioWorkletProcessor {
   constructor() {
     super();
     this.table = null; this.voices = []; this.held = []; this.used = []; this.k = 0;
-    this.P = { pressure: 1, speed: 1, wet: 1, strike: 0 };
-    this.tL = new Float32Array(128); this.tR = new Float32Array(128);
+    this.P = { pressure: 1, speed: 1, wet: 1, strike: 0, room: 0.3, level: 0.9 };
+    this.room = new Room(sampleRate); this.asleep = false;
+    this.tL = new Float32Array(128); this.tR = new Float32Array(128); this.tail = 0;
     this.port.onmessage = e => this.msg(e.data);
   }
   msg(m) {
-    if (m.t === 'table') {
-      this.table = m.table;
+    if (m.t === 'sleep') { this.asleep = !!m.v; if (this.asleep) this.msg({ t: 'alloff' }); return; }
+    if (m.t === 'data' && m.name === 'table') {
+      this.table = m.value;
       this.voices = this.table.glasses.map(() => { const v = new globalThis.GlassDSP.GlassVoice(sampleRate, { os: 2 }); v.gain = 1 / 1.2; return v; });
       this.held = this.voices.map(() => null); this.used = this.voices.map(() => 0);
       return;
@@ -64,10 +83,20 @@ class GlassHarp extends AudioWorkletProcessor {
     const o = out[0], L = o[0], R = o[1] || o[0], n = L.length;
     L.fill(0); if (R !== L) R.fill(0);
     if (this.tL.length !== n) { this.tL = new Float32Array(n); this.tR = new Float32Array(n); }
+    let any = false;
     for (let i = 0; i < this.voices.length; i++) {
       const v = this.voices[i]; if (v.quiet()) continue;
+      any = true;
       v.process(this.tL, this.tR, n);
       for (let k = 0; k < n; k++) { L[k] += this.tL[k]; R[k] += this.tR[k]; }
+    }
+    if (!any && this.tail-- <= 0) return true;                 // silent and the room has died away
+    if (any) this.tail = Math.ceil(3 * sampleRate / n);
+    const rm = this.P.room, dry = 1 - 0.55 * rm, wet = 0.9 * rm * 0.06, g = this.P.level * this.P.level * 1.4;
+    for (let k = 0; k < n; k++) {
+      const x = (L[k] + R[k]) * 0.5;
+      const l = dry * L[k] + wet * this.room.run(x, 0), r = dry * R[k] + wet * this.room.run(x, 1);
+      L[k] = Math.tanh(l * g * 1.1) / 1.1; if (R !== L) R[k] = Math.tanh(r * g * 1.1) / 1.1;
     }
     return true;
   }

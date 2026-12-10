@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><title>Invisible Dongles: bridge and sealed tests</title>
+<pre id="log"></pre>
+<script src="../invisible-dongles.js"></script>
+<script type="module">
+// Open with ?run in a browser (tools/test_browser.py does): checks sealed dongles, isolation, the
+// Web Audio Modules bridge in both directions, and prints a report. Needs network for the WAM community plugins.
+const log = (...a) => { document.getElementById('log').textContent += a.join(' ') + '\n'; };
+const results = {}; window.results = results;
+const ID = window.InvisibleDongles;
+const ctx = new AudioContext();
+await ctx.resume();
+const level = () => new Promise(res => {
+  const an = ctx.createAnalyser(); an.fftSize = 2048; const buf = new Float32Array(2048);
+  return an;
+});
+function meter(node) { const an = ctx.createAnalyser(); an.fftSize = 4096; node.connect(an); const b = new Float32Array(4096);
+  return () => { an.getFloatTimeDomainData(b); let s = 0; for (const v of b) s += v * v; return Math.sqrt(s / b.length); }; }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function step(name, fn) { try { results[name] = await fn(); log('ok  ', name, JSON.stringify(results[name])); } catch (e) { results[name] = 'FAIL ' + e.message; log('FAIL', name, e.message); } }
+const buzz = () => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 140; const g = ctx.createGain(); g.gain.value = 0.3; o.connect(g); o.start(); return g; };
+
+await step('sealed crest', async () => {
+  const d = await ID.load(ctx, '../dongles/crest/dongle.json', { preset: 'Adult, narrow' });
+  const src = buzz(); src.connect(d.input); const m = meter(d.output); await wait(800);
+  const r = m(); src.disconnect(); d.dispose(); return { sealed: d.sealed, rms: +r.toFixed(3) };
+});
+await step('sealed glass notes', async () => {
+  const d = await ID.load(ctx, '../dongles/glass/dongle.json'); d.sleep(false);
+  const m = meter(d.output); d.noteOn(72, 0.8); await wait(1500); const r = m(); d.allNotesOff(); d.dispose();
+  return { sealed: d.sealed, notes: d.notes, rms: +r.toFixed(3) };
+});
+await step('sealedOnly refuses a module', async () => {
+  try { await ID.load(ctx, '../wam/crest/index.js', { sealedOnly: true }); return 'loaded (bad)'; } catch (e) { return 'refused'; }
+});
+await step('sealed manifest cannot reach outside its folder', async () => {
+  try { await ID.load(null, 'fixtures/escape/dongle.json'); return 'loaded (bad)'; } catch (e) { return 'refused: ' + e.message.slice(0, 50); }
+});
+await step('isolated crest', async () => {
+  const d = await ID.load(ctx, '../dongles/crest/dongle.json', { isolate: true });
+  const src = buzz(); src.connect(d.input); const m = meter(d.output); await wait(1500);
+  const r = m(); src.disconnect(); d.dispose(); return { rms: +r.toFixed(3) };
+});
+const COMMUNITY = 'https://www.webaudiomodules.com/community/plugins/';
+await step('WAM effect as a dongle (Ping Pong Delay)', async () => {
+  const d = await ID.load(ctx, COMMUNITY + 'wimmics/pingpongdelay/dist/index.js');
+  const src = buzz(); src.connect(d.input); const m = meter(d.output); await wait(800); const r = m(); src.disconnect();
+  if (d.params[0]) d.setNorm(d.params[0].id, 0.7);
+  return { name: d.name, by: d.by, kind: d.kind, params: d.params.map(p => p.id).slice(0, 6), rms: +r.toFixed(3), gui: !!d.gui };
+});
+await step('WAM instrument as a dongle (Synth-101)', async () => {
+  const d = await ID.load(ctx, COMMUNITY + 'burns-audio/synth101/index.js');
+  const m = meter(d.output); d.noteOn(60, 0.9); let r = 0;            // its default patch has no sustain: catch the peak
+  for (let i = 0; i < 16; i++) { await wait(50); r = Math.max(r, m()); } d.allNotesOff();
+  return { name: d.name, kind: d.kind, notes: d.notes, nParams: d.params.length, rms: +r.toFixed(3) };
+});
+// the other way: act as a WAM host and load our dongles as Web Audio Modules
+await step('glass harp as a WAM plugin', async () => {
+  const { initializeWamHost } = await import('../vendor/wam/sdk.js');
+  const [group] = await initializeWamHost(ctx);
+  const { default: WAM } = await import('../wam/glass/index.js');
+  const wam = await WAM.createInstance(group, ctx);
+  const node = wam.audioNode, m = meter(node);
+  const info = await node.getParameterInfo();
+  node.scheduleEvents({ type: 'wam-midi', time: ctx.currentTime, data: { bytes: [0x90, 72, 100] } });
+  await wait(1500); const r = m();
+  await node.setParameterValues({ room: { id: 'room', value: 0.8, normalized: false } }); await wait(200);
+  const gui = await wam.createGui();
+  node.scheduleEvents({ type: 'wam-midi', time: ctx.currentTime, data: { bytes: [0x80, 72, 0] } });
+  return { isWAM: WAM.isWebAudioModuleConstructor, name: wam.name, vendor: wam.vendor, params: Object.keys(info), rms: +r.toFixed(3), roomNow: wam._dongle.get('room'), gui: gui.tagName };
+});
+await step('crest as a WAM plugin', async () => {
+  const { initializeWamHost } = await import('../vendor/wam/sdk.js');
+  const [group] = await initializeWamHost(ctx);
+  const { default: WAM } = await import('../wam/crest/index.js');
+  const wam = await WAM.createInstance(group, ctx);
+  const src = buzz(); src.connect(wam.audioNode); const m = meter(wam.audioNode); await wait(800); const r = m(); src.disconnect();
+  return { name: wam.name, isInstrument: wam.descriptor.isInstrument, rms: +r.toFixed(3) };
+});
+window.done = true; log('done');
+</script>

@@ -1,0 +1,27 @@
+{
+  "identifier": "org.linglab.invisibledongles.crest",
+  "name": "Crest",
+  "vendor": "Invisible Dongles · Jan Brascamp",
+  "version": "1.0.0",
+  "apiVersion": "2.0.0",
+  "thumbnail": "",
+  "keywords": [
+    "invisible dongles",
+    "effect"
+  ],
+  "isInstrument": false,
+  "description": "Your voice through a long airway: a crane's coiled windpipe or the hollow crest of Parasaurolophus. Narrow passages pull the voice onto the tube's notes; wide ones only colour it.",
+  "website": "https://linglab.org/invisibledongles/",
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasAutomationInput": true,
+  "hasAutomationOutput": false,
+  "hasMidiInput": false,
+  "hasMidiOutput": false,
+  "hasMpeInput": false,
+  "hasMpeOutput": false,
+  "hasOscInput": false,
+  "hasOscOutput": false,
+  "hasSysexInput": false,
+  "hasSysexOutput": false
+}

@@ -5,6 +5,7 @@ This repo is the source of Invisible Dongles and its website. (To plug a dongle 
 - **The website is this repo on GitHub Pages**, from `main`, root: https://linglab.org/invisibledongles/. `index.html` is the landing page and the test bench. People and apps load `invisible-dongles.js` and `dongles/*/` straight from it, so `main` must always work.
 - Keep `invisible-dongles.js` and `INVISIBLE_DONGLES.md` in step. Format changes that old dongles or hosts couldn't ignore raise `VERSION` (and the `dongles:` field). Avoid them.
 - Apps that ship a dongle vendor a copy (Witness keeps one in its `vendor/`). After changing a dongle here, update their copies too, or say which ones are behind.
+- Dongles on the shelf are **sealed** (`dongle.json` + worklets only); keep them that way. After adding or changing one, run `node tools/make_wam.mjs` (its Web Audio Module wrapper) and `python3 tools/test_browser.py` with the repo served on port 8812.
 - `node tools/test_crest.mjs` runs the crest worklet in Node: the default (narrow adult) should step between 34 and 101 Hz on a gliding buzz.
 - `node tools/test_glass.mjs` plays the glass harp in Node: every note should sing within about 20 cents. The glass dongle's `glass-dsp.js` is a copy of GlassHouse's `src/dsp.js`; `glass-table.json` comes from `node tools/make_glass_table.cjs <glasshouse checkout>` (GlassHouse's `src/physics.js`). Rebuild both when GlassHouse's physics changes.
 - The crest model is Jan Brascamp's (https://janbrascamp.github.io/windpipes-and-crests/). Credit him wherever it appears.

@@ -6,8 +6,10 @@
       "name": "Crest",
       "by": "Jan Brascamp",
       "kind": "effect",
-      "url": "https://linglab.org/invisibledongles/dongles/crest/dongle.js",
-      "about": "Your voice through a crane's windpipe or a Parasaurolophus crest. Narrow passages pull it onto the tube's notes; wide ones only colour it."
+      "url": "https://linglab.org/invisibledongles/dongles/crest/dongle.json",
+      "about": "Your voice through a crane's windpipe or a Parasaurolophus crest. Narrow passages pull it onto the tube's notes; wide ones only colour it.",
+      "sealed": true,
+      "wam": "https://linglab.org/invisibledongles/wam/crest/index.js"
     },
     {
       "id": "glass",
@@ -15,8 +17,10 @@
       "by": "Sam Ling",
       "kind": "source",
       "notes": true,
-      "url": "https://linglab.org/invisibledongles/dongles/glass/dongle.js",
-      "about": "Eight simulated wine glasses from GlassHouse. A key pours one to pitch and a wet fingertip rubs it until it sings. D3 to C6."
+      "url": "https://linglab.org/invisibledongles/dongles/glass/dongle.json",
+      "about": "Eight simulated wine glasses from GlassHouse. A key pours one to pitch and a wet fingertip rubs it until it sings. D3 to C6.",
+      "sealed": true,
+      "wam": "https://linglab.org/invisibledongles/wam/glass/index.js"
     }
   ],
   "hosts": [

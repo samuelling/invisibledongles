@@ -18,7 +18,7 @@ function peak(y) {
   return bf;
 }
 function play(note, set) {
-  const p = new Proc(); p.port.onmessage({ data: { t: 'table', table } });
+  const p = new Proc(); p.port.onmessage({ data: { t: 'data', name: 'table', value: table } });
   for (const [id, v] of Object.entries(set || {})) p.port.onmessage({ data: { t: 'set', id, v } });
   p.port.onmessage({ data: { t: 'on', note, vel: 0.8 } });
   const n = Math.ceil(2.5 * sr / 128) * 128, y = new Float32Array(n);

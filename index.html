@@ -141,7 +141,7 @@ footer a { color: inherit; }
 <pre><code>&lt;script src="https://linglab.org/invisibledongles/invisible-dongles.js"&gt;&lt;/script&gt;
 
 const crest = await InvisibleDongles.load(audioCtx,
-  'https://linglab.org/invisibledongles/dongles/crest/dongle.js');
+  'https://linglab.org/invisibledongles/dongles/crest/dongle.json', { sealedOnly: true });
 mic.connect(crest.input);
 crest.output.connect(audioCtx.destination);
 
@@ -151,36 +151,51 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
       <p>To hand the knobs to Invisible Hands, add them to your list: <code>InvisibleHands.create({ params: [...mine, ...crest.handsParams()] })</code>, and pass <code>{ hands }</code> to the panel so each knob wears the mark.</p>
       <p>A dongle with notes, like the glass harp, is played: <code>harp.noteOn(60, 0.8)</code>, <code>harp.noteOff(60)</code>, or hand it raw MIDI with <code>harp.midi(event.data)</code>. <code>InvisibleDongles.keys(harp)</code> gives an on-screen keyboard that also takes the computer's keys and a MIDI keyboard.</p>
       <p>To let people swap dongles, use a socket: <code>const s = InvisibleDongles.socket(audioCtx, { empty: 'mute' })</code>, then <code>s.plug(url)</code> and <code>s.unplug()</code>. Use <code>'mute'</code> wherever the raw sound must never reach the speakers.</p>
-      <p><b>A dongle is code that runs in your page</b>, with your page's access to the microphone. Plug in only dongles you trust, and keep a copy in your own app (as Witness does) rather than loading one from an address that could change.</p>
+      <p>Keep a copy of the dongles you use in your own app (as Witness does) rather than loading them from an address that could change.</p>
+    </div>
+  </section>
+
+  <section class="sect" id="sealed">
+    <span class="num">04 · Sealed</span>
+    <h2>Safe to plug in</h2>
+    <div class="prose">
+      <p>A dongle is code, and code in your page could reach your microphone and the internet. So the dongles on this shelf are <b>sealed</b>: a short description in a JSON file, plus code that runs only on the audio thread. That thread has no page, no network and no storage. The library builds everything else, hands the dongle your sound, its knob values and its notes, and ignores anything it says back. Your sound can't leave through it, and a limiter keeps it from blasting you.</p>
+      <p>Apps with private sound, like Witness, load with <code>{ sealedOnly: true }</code> and refuse anything else. For a dongle from someone you don't know, add <code>isolate: true</code>: it then gets an audio thread of its own, so it can't touch your app's own audio code either.</p>
     </div>
   </section>
 
   <section class="sect" id="make">
-    <span class="num">04 · Make one</span>
-    <h2>A dongle</h2>
-    <p class="sub">An ES module with a description and a <code>create()</code> that builds Web Audio nodes. The heavy lifting usually sits in an AudioWorklet next to it.</p>
-<pre><code>export default {
-  dongles: 1,                       // the format
-  id: 'crest', name: 'Crest', by: 'Jan Brascamp',
-  link: 'https://janbrascamp.github.io/windpipes-and-crests/',
-  kind: 'effect',                   // 'effect' (sound in, sound out) or 'source' (sound out)
-  notes: false,                     // true: it can be played (noteOn / noteOff, like the glass harp)
-  worklet: './crest-worklet.js',    // loaded first, next to this file
-  params: [
-    { id: 'length', label: 'Airway length', min: 0.25, max: 3.2, value: 2.6, unit: 'm', curve: 'log' }
+    <span class="num">05 · Make one</span>
+    <h2>A sealed dongle</h2>
+    <p class="sub">A folder: <code>dongle.json</code>, an AudioWorklet that does the sound, and any data files it needs.</p>
+<pre><code>{
+  "dongles": 1, "sealed": true,
+  "id": "crest", "name": "Crest", "by": "Jan Brascamp",
+  "kind": "effect",                  // "effect" (sound in, sound out) or "source"
+  "notes": false,                    // true: it can be played, like the glass harp
+  "worklet": ["crest-worklet.js"],   // its only code; it registers this processor:
+  "processor": "invisible-dongle-crest",
+  "params": [
+    { "id": "length", "label": "Airway length", "min": 0.25, "max": 3.2,
+      "value": 2.6, "unit": "m", "curve": "log" }
   ],
-  presets: [{ name: 'Juvenile', values: { length: 0.4 } }],
-  create(ctx) {
-    const node = new AudioWorkletNode(ctx, 'invisible-dongle-crest');
-    return { input: node, output: node,
-      set(id, v) { node.parameters.get(id).setTargetAtTime(v, ctx.currentTime, 0.03); } };
-  }
-};</code></pre>
-    <p class="prose" style="margin-top:12px">The full rules are in <a href="INVISIBLE_DONGLES.md">INVISIBLE_DONGLES.md</a>. Give that file to your Claude and say <i>"make this app's sound engine a dongle"</i> or <i>"plug the crest dongle into this app"</i>.</p>
+  "presets": [{ "name": "Juvenile", "values": { "length": 0.4 } }]
+}</code></pre>
+    <p class="prose" style="margin-top:12px">The full rules are in <a href="INVISIBLE_DONGLES.md">INVISIBLE_DONGLES.md</a>. Give that file to your Claude and say <i>"make this app's sound engine a sealed dongle"</i> or <i>"plug the crest dongle into this app"</i>.</p>
+  </section>
+
+  <section class="sect" id="wam">
+    <span class="num">06 · The wider world</span>
+    <h2>Other plugins, both ways</h2>
+    <div class="prose">
+      <p>There is already an open standard for audio plugins on the web, with dozens of effects and synths from other people. Dongles cross over in both directions.</p>
+      <p><b>Their plugins as dongles:</b> give <code>InvisibleDongles.load(ctx, url)</code> the address of one of their plugins and it comes back as a dongle: knobs, notes, panel, Invisible Hands. It runs in your page like any plugin of theirs, so sealed-only apps won't take it.</p>
+      <p><b>Our dongles as their plugins:</b> every dongle on the shelf also lives at <code>linglab.org/invisibledongles/wam/&lt;id&gt;/index.js</code>, where their hosts, studios and pedalboards can load it like any other plugin, notes and automation included.</p>
+    </div>
   </section>
 
   <section class="sect" id="list">
-    <span class="num">05 · On the shelf</span>
+    <span class="num">07 · On the shelf</span>
     <div class="pair">
       <div><h3>Dongles</h3><div class="list" id="dongleList"></div></div>
       <div><h3>Apps that take them</h3><div class="list" id="hostList"></div></div>
@@ -210,6 +225,8 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
         const t = document.createElement('div'); const b = document.createElement('b');
         const a = document.createElement('a'); a.href = it.url; a.textContent = it.name; b.append(a); t.append(b);
         if (it.by) t.append(' · ' + it.by);
+        if (it.sealed) { const tag = document.createElement('code'); tag.textContent = 'sealed'; tag.style.marginLeft = '8px'; t.append(tag); }
+        if (it.wam) { const w = document.createElement('a'); w.href = it.wam; w.textContent = 'as a plugin'; w.style.marginLeft = '8px'; w.style.fontSize = '.85em'; t.append(w); }
         const p = document.createElement('p'); p.textContent = it.about;
         row.append(t, p); list.append(row);
       }
@@ -225,7 +242,7 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
   const out = ctx.createGain(); out.gain.value = 0.9;
   sock.output.connect(out); out.connect(analyser); out.connect(ctx.destination);
   // every dongle on the shelf, loaded without sound until it is plugged in
-  const SHELF = [['crest', 'dongles/crest/dongle.js', 'Adult, narrow'], ['glass', 'dongles/glass/dongle.js', 'Armonica']];
+  const SHELF = [['crest', 'dongles/crest/dongle.json', 'Adult, narrow'], ['glass', 'dongles/glass/dongle.json', 'Armonica']];
   const D = {};
   try {
     for (const [id, url, pre] of SHELF) D[id] = await InvisibleDongles.load(null, url, { preset: pre });

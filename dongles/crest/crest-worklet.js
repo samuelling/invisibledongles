@@ -11,6 +11,7 @@
 // human voice), 1 locks it to the nearest resonance, so glides turn into steps (like a trumpet).
 // On Jan's page, narrow passages capture and wide ones only pull a little.
 //
+// A sealed dongle (dongle.json): this file is all the code it has, and it runs only on the audio thread.
 // AudioParams (k-rate): length (m), width (cm), loss (x a smooth tube), capture (0..1), pitch (semitones),
 // mouth (0 open: the voice skips the crest, 1 shut: all through it), on (0 sleeps, 1 runs).
 

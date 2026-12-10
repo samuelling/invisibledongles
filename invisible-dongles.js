@@ -18,6 +18,8 @@
   'use strict';
   var VERSION = 1;
   var loadedWorklets = typeof WeakMap === 'function' ? new WeakMap() : null;
+  // where this file was loaded from, to find the Web Audio Modules SDK next to it
+  var HOME = (function () { try { var c = root.document && root.document.currentScript; if (c && c.src) return new URL('.', c.src).href; } catch (e) {} return 'https://linglab.org/invisibledongles/'; })();
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function txt(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, n || 200); }
@@ -33,12 +35,13 @@
       var log = p.curve === 'log' && lo > 0;
       return { id: txt(p.id, 48), label: txt(p.label || p.id, 64), min: lo, max: hi, unit: txt(p.unit, 8),
         curve: log ? 'log' : 'lin', step: +p.step || 0, value: clamp(isFinite(+p.value) ? +p.value : lo, lo, hi),
-        kind: p.kind === 'toggle' || p.kind === 'trig' ? p.kind : 'cont' };
+        kind: p.kind === 'toggle' || p.kind === 'trig' ? p.kind : 'cont',
+        choices: Array.isArray(p.choices) ? p.choices.map(function (c) { return txt(c, 40); }) : null };
     });
     return {
       id: txt(def.id || 'dongle', 48), name: txt(def.name || def.id || 'Dongle', 64), by: txt(def.by, 80),
       about: txt(def.about, 400), link: /^https?:\/\//.test(def.link || '') ? def.link : '',
-      kind: def.kind === 'source' ? 'source' : 'effect', notes: !!def.notes, params: params,
+      kind: def.kind === 'source' ? 'source' : 'effect', notes: !!def.notes, sealed: false, params: params,
       presets: (def.presets || []).map(function (p) { return { name: txt(p.name, 40), values: p.values || {} }; }),
       worklet: def.worklet ? [].concat(def.worklet) : [], create: def.create
     };
@@ -55,16 +58,156 @@
     return clamp(x, p.min, p.max);
   }
 
-  // ---- load: fetch the module, then (with an AudioContext) add its worklets and build it ----------
+  // ---- load ----------------------------------------------------------------------------------
+  // A dongle's address is one of three things:
+  //   a .json manifest  -> a SEALED dongle: its code runs only on the audio thread; this library builds the rest
+  //   an ES module      -> an OPEN dongle: its create() runs in the page, with the page's powers
+  //   a Web Audio Module (a WAM plugin's index.js) -> loaded through the WAM bridge; open, like any page code
   // load(null, src) gives the knobs, presets and panel with no sound yet; d.attach(ctx) builds it later.
+  // opts: { preset, sealedOnly: refuse anything but sealed dongles, isolate: run a sealed dongle in its own
+  //         audio thread (see INVISIBLE_DONGLES.md) }
   async function load(ctx, src, opts) {
     opts = opts || {};
     var base = (root.location && root.location.href) || undefined;
-    var url = new URL(src, base).href;
-    var mod = await import(/* webpackIgnore: true */ url);
-    var d = wrap(check(mod.default || mod.dongle, url), url, opts);
+    var url = new URL(src, base).href, def;
+    if (/\.json([?#]|$)/i.test(url)) {
+      var r = await fetch(url, { credentials: 'omit' });
+      if (!r.ok) throw new Error('Dongle not found (' + r.status + '): ' + url);
+      def = sealedDef(await r.json(), url, opts);
+    } else {
+      if (opts.sealedOnly) throw new Error('Only sealed dongles (a .json manifest) are allowed here: ' + url);
+      var mod = await import(/* webpackIgnore: true */ url);
+      var exp = mod.default || mod.dongle;
+      if (exp && exp.isWebAudioModuleConstructor) {
+        if (!ctx) throw new Error('A Web Audio Module needs an AudioContext to load: load(ctx, url)');
+        def = await wamDef(ctx, exp, url);
+      } else def = check(exp, url);
+    }
+    var d = wrap(def, url, opts);
     if (ctx) await d.attach(ctx);
     return d;
+  }
+
+  // ---- the bridge from Web Audio Modules: a WAM plugin, used as a dongle ---------------------------
+  var wamGroups = typeof WeakMap === 'function' ? new WeakMap() : new Map();
+  function wamHost(ctx) {
+    if (!wamGroups.has(ctx)) wamGroups.set(ctx, import(/* webpackIgnore: true */ api.wamSdk || new URL('vendor/wam/sdk.js', HOME).href)
+      .then(function (sdk) { return sdk.initializeWamHost(ctx); }).then(function (g) { return g[0]; }));
+    return wamGroups.get(ctx);
+  }
+  async function wamDef(ctx, WAM, url) {
+    var group = await wamHost(ctx);
+    var wam = await WAM.createInstance(group, ctx), node = wam.audioNode, ds = wam.descriptor || {};
+    var info = await node.getParameterInfo(), now = await node.getParameterValues(false);
+    var params = Object.keys(info).slice(0, 64).map(function (k) {
+      var p = info[k], t = p.type;
+      return { id: k, label: p.label || k, min: p.minValue, max: p.maxValue > p.minValue ? p.maxValue : p.minValue + 1,
+        value: now[k] ? now[k].value : p.defaultValue, unit: p.units || '', step: t === 'int' || t === 'choice' ? (p.discreteStep || 1) : 0,
+        kind: t === 'boolean' ? 'toggle' : 'cont', choices: t === 'choice' ? p.choices : null };
+    });
+    var source = ds.isInstrument || ds.hasAudioInput === false;
+    var def = check({ dongles: VERSION, id: String(ds.identifier || ds.name || 'wam').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48),
+      name: ds.name || 'Web Audio Module', by: ds.vendor || '', about: ds.description || '', link: ds.website || '',
+      kind: source ? 'source' : 'effect', notes: !!(ds.hasMidiInput || ds.isInstrument), params: params,
+      create: function () {
+        var midi = function (bytes, time) { node.scheduleEvents({ type: 'wam-midi', time: time == null ? ctx.currentTime : time, data: { bytes: bytes } }); };
+        return {
+          input: node, output: node,
+          set: function (id, v) { var o = {}; o[id] = { id: id, value: v, normalized: false }; node.setParameterValues(o); },
+          noteOn: function (n, v, time) { midi([0x90, Math.round(n) & 127, Math.max(1, Math.round(v * 127))], time); },
+          noteOff: function (n, time) { midi([0x80, Math.round(n) & 127, 0], time); },
+          allNotesOff: function () { midi([0xb0, 123, 0]); },
+          dispose: function () { try { node.disconnect(); node.destroy(); } catch (e) {} }
+        };
+      } }, url);
+    def.wam = wam;
+    return def;
+  }
+
+  // ---- sealed dongles ------------------------------------------------------------------------------
+  // Everything a sealed dongle's own code can do happens inside its AudioWorkletProcessor: no page, no DOM,
+  // no network, no storage. This library makes its node, sends it knob values, notes and its data files
+  // (JSON from its own folder, fetched here), and ignores anything it says back. Its output goes through
+  // a limiter so it can't blast anyone.
+  function inside(folder, rel, what) {
+    var u = new URL(rel, folder);
+    if (u.origin !== new URL(folder).origin || u.pathname.indexOf(new URL(folder).pathname) !== 0) throw new Error('A sealed dongle\'s ' + what + ' must sit in its own folder: ' + rel);
+    return u.href;
+  }
+  function sealedDef(m, url, opts) {
+    if (!m || m.sealed !== true) throw new Error('Not a sealed dongle (no "sealed": true): ' + url);
+    var folder = new URL('.', url).href;
+    var id = txt(m.id, 48);
+    if (!/^[a-z0-9-]+$/.test(id)) throw new Error('Bad dongle id: ' + url);
+    var proc = String(m.processor || 'invisible-dongle-' + id);
+    if (proc.indexOf('invisible-dongle-' + id) !== 0) throw new Error('A sealed dongle\'s processor must be named invisible-dongle-' + id + ': ' + url);
+    var files = [].concat(m.worklet || []).map(function (w) { return inside(folder, w, 'worklet'); });
+    if (!files.length) throw new Error('A sealed dongle needs a worklet: ' + url);
+    var data = {};
+    Object.keys(m.data || {}).forEach(function (k) { data[k] = inside(folder, m.data[k], 'data'); });
+    var def = check(Object.assign({}, m, { worklet: [] , create: function () {} }), url);
+    def.sealed = true;
+    def.create = function (ctx) { return sealedCreate(ctx, def, files, proc, data, m, opts); };
+    return def;
+  }
+  function limiter(ctx) {
+    var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -3; comp.knee.value = 0; comp.ratio.value = 20; comp.attack.value = 0.001; comp.release.value = 0.1;
+    var clip = ctx.createWaveShaper(), n = 1024, c = new Float32Array(n);
+    for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(1.2 * x) / Math.tanh(1.2); }
+    clip.curve = c; comp.connect(clip);
+    return { input: comp, output: clip };
+  }
+  async function addWorklets(ctx, files) {
+    var done = loadedWorklets ? loadedWorklets.get(ctx) : null;
+    if (loadedWorklets && !done) { done = new Set(); loadedWorklets.set(ctx, done); }
+    for (var i = 0; i < files.length; i++) {
+      if (done && done.has(files[i])) continue;
+      await ctx.audioWorklet.addModule(files[i]);
+      if (done) done.add(files[i]);
+    }
+  }
+  async function sealedCreate(hostCtx, def, files, proc, data, m, opts) {
+    var ctx = hostCtx, iso = null;
+    if (opts.isolate) {
+      // its own AudioContext, so its own audio-thread scope: it can't see or touch the host's worklets.
+      // Sound crosses over as MediaStreams, which costs some latency.
+      var AC = root.AudioContext || root.webkitAudioContext;
+      iso = ctx = new AC({ sampleRate: hostCtx.sampleRate, latencyHint: 'interactive' });
+    }
+    await addWorklets(ctx, files);
+    var ins = def.kind === 'effect' ? 1 : 0, ch = m.channels === 2 ? 2 : 1;
+    var node = new AudioWorkletNode(ctx, proc, { numberOfInputs: ins, numberOfOutputs: 1, outputChannelCount: [ch],
+      channelCount: Math.max(1, ch), channelCountMode: 'explicit', channelInterpretation: 'speakers' });
+    node.port.onmessage = null;                                  // nothing it says is listened to
+    for (var k in data) {
+      var r = await fetch(data[k], { credentials: 'omit' });
+      if (!r.ok) throw new Error('Dongle data missing: ' + data[k]);
+      node.port.postMessage({ t: 'data', name: k, value: await r.json() });
+    }
+    var lim = limiter(ctx); node.connect(lim.input);
+    var input = null, output;
+    if (iso) {
+      if (ins) {
+        input = hostCtx.createGain();
+        var toIso = hostCtx.createMediaStreamDestination(); input.connect(toIso);
+        iso.createMediaStreamSource(toIso.stream).connect(node);
+      }
+      var back = iso.createMediaStreamDestination(); lim.output.connect(back);
+      output = hostCtx.createGain(); hostCtx.createMediaStreamSource(back.stream).connect(output);
+      var follow = function () { if (hostCtx.state === 'running') iso.resume(); else if (hostCtx.state === 'suspended') iso.suspend(); };
+      hostCtx.addEventListener('statechange', follow); follow();
+    } else { input = ins ? node : null; output = lim.output; }
+    var post = function (msg) { node.port.postMessage(msg); };
+    return {
+      input: input, output: output,
+      set: function (id, v) { var p = node.parameters.get(id); if (p) p.setTargetAtTime(v, ctx.currentTime, 0.03); else post({ t: 'set', id: id, v: v }); },
+      noteOn: function (note, vel, time) { post({ t: 'on', note: note, vel: vel, time: time }); },
+      noteOff: function (note, time) { post({ t: 'off', note: note, time: time }); },
+      allNotesOff: function () { post({ t: 'alloff' }); },
+      sleep: function (b) { var p = node.parameters.get('on'); if (p) p.setValueAtTime(b ? 0 : 1, ctx.currentTime); post({ t: 'sleep', v: b }); },
+      dispose: function () { try { node.disconnect(); lim.output.disconnect(); } catch (e) {} if (iso) iso.close(); }
+    };
   }
 
   async function build(ctx, def, url) {
@@ -96,6 +239,9 @@
     }
     var d = {
       format: VERSION, url: url, id: def.id, name: def.name, by: def.by, about: def.about, link: def.link, kind: def.kind, notes: def.notes,
+      sealed: !!def.sealed, wam: !!def.wam,
+      // a Web Audio Module's own controls, if it came through the bridge
+      gui: def.wam ? function () { return def.wam.createGui(); } : null,
       params: def.params, presets: def.presets,
       get input() { return inst ? inst.input || null : null; },
       get output() { return inst ? inst.output : null; },
@@ -228,6 +374,7 @@
 
   function fmt(p, x) {
     if (p.kind === 'toggle') return x >= (p.min + p.max) / 2 ? 'on' : 'off';
+    if (p.choices && p.choices[Math.round(x - p.min)] != null) return p.choices[Math.round(x - p.min)];
     var d = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : 2;
     if (p.unit === 'st') return (x > 0 ? '+' : '') + x.toFixed(d) + ' st';
     return x.toFixed(d) + (p.unit ? (p.unit === '×' ? '×' : ' ' + p.unit) : '');
@@ -357,6 +504,7 @@
     return fetch(url || 'https://linglab.org/invisibledongles/dongles.json').then(function (r) { return r.json(); });
   }
 
-  root.InvisibleDongles = { version: VERSION, load: load, socket: socket, panel: panel, keys: keys, icon: function (o) { return icon(o); },
-    catalogue: catalogue, toNorm: toNorm, fromNorm: fromNorm };
+  var api = { version: VERSION, load: load, socket: socket, panel: panel, keys: keys, icon: function (o) { return icon(o); },
+    catalogue: catalogue, toNorm: toNorm, fromNorm: fromNorm, wamSdk: null };
+  root.InvisibleDongles = api;
 })(typeof window !== 'undefined' ? window : globalThis);

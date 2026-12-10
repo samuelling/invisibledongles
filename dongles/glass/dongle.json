@@ -1,0 +1,29 @@
+{
+  "dongles": 1,
+  "sealed": true,
+  "id": "glass",
+  "name": "Glass harp",
+  "by": "Sam Ling",
+  "about": "Eight simulated wine glasses. A key pours one to pitch and a wet fingertip rubs its rim until it sings; nothing is sampled. Two and a half octaves, from D3 to C6.",
+  "link": "https://linglab.org/glasshouse/",
+  "kind": "source",
+  "notes": true,
+  "channels": 2,
+  "worklet": ["glass-dsp.js", "glass-worklet.js"],
+  "processor": "invisible-dongle-glass",
+  "data": { "table": "glass-table.json" },
+  "params": [
+    { "id": "pressure", "label": "Finger pressure", "min": 0.3, "max": 3, "value": 1, "unit": "N", "curve": "log", "step": 0.01 },
+    { "id": "speed", "label": "Rub speed", "min": 0.3, "max": 3, "value": 1, "unit": "rev/s", "curve": "log", "step": 0.01 },
+    { "id": "wet", "label": "Wet finger", "min": 0, "max": 1, "value": 1, "kind": "toggle", "step": 1 },
+    { "id": "strike", "label": "Strike instead", "min": 0, "max": 1, "value": 0, "kind": "toggle", "step": 1 },
+    { "id": "room", "label": "Room", "min": 0, "max": 1, "value": 0.3, "step": 0.01 },
+    { "id": "level", "label": "Level", "min": 0, "max": 1.5, "value": 0.9, "step": 0.01 }
+  ],
+  "presets": [
+    { "name": "Armonica", "values": { "pressure": 1, "speed": 1, "wet": 1, "strike": 0, "room": 0.3 } },
+    { "name": "Heavy and slow", "values": { "pressure": 2.2, "speed": 0.5, "wet": 1, "strike": 0, "room": 0.45 } },
+    { "name": "Dry finger", "values": { "pressure": 1.2, "speed": 1.2, "wet": 0, "strike": 0, "room": 0.25 } },
+    { "name": "Struck", "values": { "strike": 1, "room": 0.35 } }
+  ]
+}

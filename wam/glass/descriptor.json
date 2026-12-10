@@ -1,0 +1,27 @@
+{
+  "identifier": "org.linglab.invisibledongles.glass",
+  "name": "Glass harp",
+  "vendor": "Invisible Dongles · Sam Ling",
+  "version": "1.0.0",
+  "apiVersion": "2.0.0",
+  "thumbnail": "",
+  "keywords": [
+    "invisible dongles",
+    "source"
+  ],
+  "isInstrument": true,
+  "description": "Eight simulated wine glasses. A key pours one to pitch and a wet fingertip rubs its rim until it sings; nothing is sampled. Two and a half octaves, from D3 to C6.",
+  "website": "https://linglab.org/invisibledongles/",
+  "hasAudioInput": false,
+  "hasAudioOutput": true,
+  "hasAutomationInput": true,
+  "hasAutomationOutput": false,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "hasMpeInput": false,
+  "hasMpeOutput": false,
+  "hasOscInput": false,
+  "hasOscOutput": false,
+  "hasSysexInput": false,
+  "hasSysexOutput": false
+}
