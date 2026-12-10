@@ -8,7 +8,7 @@ async def main():
         pg = await b.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8812/tools/bridge-test.html')
-        await pg.wait_for_function('window.done === true', timeout=90000)
+        await pg.wait_for_function('window.done === true', timeout=240000)
         res = await pg.evaluate('window.results')
         for k, v in res.items(): print(('FAIL ' if isinstance(v, str) and v.startswith('FAIL') else 'ok   ') + k + ': ' + json.dumps(v))
         if errs: print('page errors:', errs)

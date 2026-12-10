@@ -1,0 +1,27 @@
+{
+  "dongles": 1,
+  "sealed": true,
+  "id": "orbitakt",
+  "name": "Orbitakt kit",
+  "by": "Sam Ling",
+  "about": "The drums and dub echo from Orbitakt, played from keys instead of by satellites. Each octave is the whole kit (kick, rimshot, hats, a gated hat, glass pings and a gong), and going up an octave retunes it.",
+  "link": "https://linglab.org/orbitakt/play/",
+  "kind": "source",
+  "notes": true,
+  "channels": 2,
+  "worklet": ["orbitakt-worklet.js"],
+  "processor": "invisible-dongle-orbitakt",
+  "params": [
+    { "id": "dub", "label": "Dub echo", "min": 0, "max": 1, "value": 0.55, "step": 0.01 },
+    { "id": "bpm", "label": "Echo tempo", "min": 60, "max": 140, "value": 86, "unit": "bpm", "step": 1 },
+    { "id": "plate", "label": "Plate", "min": 0, "max": 1, "value": 0.5, "step": 0.01 },
+    { "id": "bright", "label": "Metal", "min": 0, "max": 1, "value": 0.5, "step": 0.01 },
+    { "id": "dust", "label": "Dust", "min": 0, "max": 1, "value": 0, "step": 0.01 },
+    { "id": "level", "label": "Level", "min": 0, "max": 1.5, "value": 0.9, "step": 0.01 }
+  ],
+  "presets": [
+    { "name": "Dub", "values": { "dub": 0.55, "bpm": 86, "plate": 0.5, "dust": 0.1 } },
+    { "name": "Dry", "values": { "dub": 0, "plate": 0.15, "dust": 0 } },
+    { "name": "Deep space", "values": { "dub": 0.85, "bpm": 72, "plate": 0.9, "dust": 0.35 } }
+  ]
+}

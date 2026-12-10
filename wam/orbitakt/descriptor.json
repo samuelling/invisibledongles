@@ -1,0 +1,27 @@
+{
+  "identifier": "org.linglab.invisibledongles.orbitakt",
+  "name": "Orbitakt kit",
+  "vendor": "Invisible Dongles · Sam Ling",
+  "version": "1.0.0",
+  "apiVersion": "2.0.0",
+  "thumbnail": "",
+  "keywords": [
+    "invisible dongles",
+    "source"
+  ],
+  "isInstrument": true,
+  "description": "The drums and dub echo from Orbitakt, played from keys instead of by satellites. Each octave is the whole kit (kick, rimshot, hats, a gated hat, glass pings and a gong), and going up an octave retunes it.",
+  "website": "https://linglab.org/invisibledongles/",
+  "hasAudioInput": false,
+  "hasAudioOutput": true,
+  "hasAutomationInput": true,
+  "hasAutomationOutput": false,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "hasMpeInput": false,
+  "hasMpeOutput": false,
+  "hasOscInput": false,
+  "hasOscOutput": false,
+  "hasSysexInput": false,
+  "hasSysexOutput": false
+}

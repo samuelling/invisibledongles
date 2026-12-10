@@ -1,0 +1,21 @@
+{
+  "dongles": 1,
+  "sealed": true,
+  "id": "pitch",
+  "name": "Newsroom pitch",
+  "by": "Sam Ling",
+  "about": "The voice drop from Witness: a delay-line pitch shifter like the boxes TV newsrooms used to disguise a voice. Pitch moves, speed stays, and each splice is lined up on the waveform so it doesn't warble.",
+  "link": "https://linglab.org/witness/",
+  "kind": "effect",
+  "channels": 1,
+  "worklet": ["pitch-worklet.js"],
+  "processor": "invisible-dongle-pitch",
+  "params": [
+    { "id": "semis", "label": "Pitch", "min": -12, "max": 12, "value": -5, "unit": "st", "step": 0.5 }
+  ],
+  "presets": [
+    { "name": "Witness", "values": { "semis": -5 } },
+    { "name": "Deep", "values": { "semis": -9 } },
+    { "name": "Up a fifth", "values": { "semis": 7 } }
+  ]
+}

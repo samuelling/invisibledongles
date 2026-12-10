@@ -1,0 +1,28 @@
+{
+  "dongles": 1,
+  "sealed": true,
+  "id": "scratch",
+  "name": "Scratch",
+  "by": "Sam Ling",
+  "about": "LiveSkratch's engine: whatever you put in is cut to a virtual record you can scratch. Put a hand on it, set the platter's speed (or hand that knob to someone else), or let it scratch by itself.",
+  "link": "https://linglab.org/scratcher/",
+  "kind": "effect",
+  "channels": 2,
+  "worklet": ["scratch-worklet.js"],
+  "processor": "invisible-dongle-scratch",
+  "params": [
+    { "id": "hand", "label": "Hand on the record", "min": 0, "max": 1, "value": 0, "kind": "toggle", "step": 1 },
+    { "id": "speed", "label": "Platter speed", "min": -4, "max": 4, "value": 0, "unit": "×", "step": 0.01 },
+    { "id": "auto", "label": "Auto scratch", "min": 0, "max": 8, "value": 0, "unit": "Hz", "step": 0.05 },
+    { "id": "reach", "label": "Reach", "min": 0.2, "max": 4, "value": 1.5, "step": 0.05 },
+    { "id": "transform", "label": "Transformer", "min": 0, "max": 1, "value": 0, "kind": "toggle", "step": 1 },
+    { "id": "fader", "label": "Fader", "min": 0, "max": 1, "value": 1, "step": 0.01 }
+  ],
+  "presets": [
+    { "name": "Hands off", "values": { "hand": 0, "auto": 0, "transform": 0, "fader": 1 } },
+    { "name": "Baby scratch", "values": { "hand": 0, "auto": 1.6, "reach": 1.2, "transform": 0 } },
+    { "name": "Chirps", "values": { "hand": 0, "auto": 4, "reach": 1.8, "transform": 1 } },
+    { "name": "Slow motion", "values": { "hand": 1, "auto": 0, "speed": 0.5 } },
+    { "name": "Backwards", "values": { "hand": 1, "auto": 0, "speed": -1 } }
+  ]
+}

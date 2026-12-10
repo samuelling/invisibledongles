@@ -1,0 +1,30 @@
+{
+  "dongles": 1,
+  "sealed": true,
+  "id": "acoustic",
+  "name": "Acoustic",
+  "by": "Sam Ling",
+  "about": "A physically modelled acoustic guitar: six strings, a pick or fingers, and a wooden body, all computed. Play a chord and a left hand lays it onto the strings the way a guitarist would and strums it.",
+  "link": "https://linglab.org/acoustic/",
+  "kind": "source",
+  "notes": true,
+  "channels": 2,
+  "worklet": ["acoustic-dsp.js", "acoustic-worklet.js"],
+  "processor": "invisible-dongle-acoustic",
+  "params": [
+    { "id": "body", "label": "Guitar", "min": 0, "max": 2, "value": 0, "step": 1, "choices": ["Steel dreadnought", "Steel parlor", "Nylon classical"] },
+    { "id": "hand", "label": "Hand", "min": 0, "max": 1, "value": 0, "step": 1, "choices": ["Pick", "Fingers"] },
+    { "id": "speed", "label": "Strum speed", "min": 0.005, "max": 0.1, "value": 0.035, "unit": "s", "curve": "log", "step": 0.001 },
+    { "id": "bright", "label": "Strings", "min": 0, "max": 1, "value": 0.55, "step": 0.01 },
+    { "id": "mic", "label": "Mics", "min": 0, "max": 4, "value": 0, "step": 1, "choices": ["12th fret", "Soundhole", "Stereo pair", "Player's ears", "Behind"] },
+    { "id": "ring", "label": "Let ring", "min": 0, "max": 1, "value": 0, "kind": "toggle", "step": 1 },
+    { "id": "room", "label": "Room", "min": 0, "max": 1, "value": 0.25, "step": 0.01 },
+    { "id": "level", "label": "Level", "min": 0, "max": 1.2, "value": 0.8, "step": 0.01 }
+  ],
+  "presets": [
+    { "name": "Campfire", "values": { "body": 0, "hand": 0, "speed": 0.04, "bright": 0.55, "mic": 0, "ring": 1, "room": 0.2 } },
+    { "name": "Parlor fingers", "values": { "body": 1, "hand": 1, "bright": 0.6, "mic": 1, "ring": 1, "room": 0.3 } },
+    { "name": "Nylon", "values": { "body": 2, "hand": 1, "bright": 0.4, "mic": 0, "ring": 1, "room": 0.4 } },
+    { "name": "Player's ears", "values": { "body": 0, "hand": 0, "mic": 3, "ring": 1, "room": 0.15 } }
+  ]
+}

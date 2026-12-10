@@ -1,0 +1,27 @@
+{
+  "identifier": "org.linglab.invisibledongles.vocoder",
+  "name": "Robot voice",
+  "vendor": "Invisible Dongles · Sam Ling",
+  "version": "1.0.0",
+  "apiVersion": "2.0.0",
+  "thumbnail": "",
+  "keywords": [
+    "invisible dongles",
+    "effect"
+  ],
+  "isInstrument": false,
+  "description": "The vocoder from Witness: eighteen bands keep only how loud each part of your voice is, and use that to shape a fixed buzz and some hiss. The words come through; your own pitch and melody don't.",
+  "website": "https://linglab.org/invisibledongles/",
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasAutomationInput": true,
+  "hasAutomationOutput": false,
+  "hasMidiInput": false,
+  "hasMidiOutput": false,
+  "hasMpeInput": false,
+  "hasMpeOutput": false,
+  "hasOscInput": false,
+  "hasOscOutput": false,
+  "hasSysexInput": false,
+  "hasSysexOutput": false
+}

@@ -60,6 +60,9 @@ pre code { background: none; padding: 0; }
 .card { background: var(--sheet); border: 2px solid var(--toner); padding: 16px; box-shadow: 5px 5px 0 var(--violet); }
 .card h3 { font: 700 .82rem/1 var(--type); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 12px; color: var(--muted); }
 .srcs { display: flex; flex-wrap: wrap; gap: 10px; }
+.picks { display: grid; gap: 12px; margin-top: 16px; }
+.picks .pl { display: block; font: 700 .74rem/1 var(--type); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.picks .btn { font-size: .82rem; padding: 9px 12px; }
 .note { font: 400 .84rem/1.45 var(--type); color: var(--muted); margin: 10px 0 0; }
 .note b { color: var(--toner); }
 canvas.spec { width: 100%; aspect-ratio: 16 / 7; display: block; background: color-mix(in srgb, var(--violet) 6%, var(--paper)); border: 1.5px solid var(--rule); margin-top: 14px; }
@@ -95,8 +98,11 @@ footer a { color: inherit; }
   <section class="sect" id="try">
     <span class="num">01 · Try one</span>
     <h2>Plug one in here</h2>
-    <p class="sub">Two on the shelf so far: Jan Brascamp's crest, which changes any sound you put through it, and a glass harp you play.</p>
-    <div class="srcs" id="pick" role="group" aria-label="Dongle" style="margin-top:16px"></div>
+    <p class="sub">Effects change any sound you put through them. Instruments you play from the keys, the computer's keyboard or a MIDI keyboard.</p>
+    <div class="picks">
+      <div><span class="pl">Effects</span><div class="srcs" id="pickFx" role="group" aria-label="Effect dongles"></div></div>
+      <div><span class="pl">Instruments</span><div class="srcs" id="pickInst" role="group" aria-label="Instrument dongles"></div></div>
+    </div>
     <div class="bench">
       <div class="card" id="effectCard">
         <h3>1 · Pick a sound</h3>
@@ -106,7 +112,7 @@ footer a { color: inherit; }
           <button class="btn" data-src="file" aria-pressed="false">A sound file…</button>
           <input id="file" type="file" accept="audio/*" hidden>
         </div>
-        <p class="note" id="phones"><b>Wear headphones.</b> The adult crest sits around 30 to 100 Hz, which laptop and phone speakers barely play, and a microphone near speakers howls.</p>
+        <p class="note" id="phones"><b>Wear headphones.</b> A microphone near speakers howls, and the crest's adult airway sits around 30 to 100 Hz, which laptop and phone speakers barely play.</p>
         <div class="chain" aria-hidden="true"><span id="cSrc">no sound</span> → <span class="on">crest dongle</span> → <span>your ears</span></div>
         <label class="bypass"><input type="checkbox" id="bypass"> Unplug the dongle (hear the sound as it goes in)</label>
         <div id="playBox" hidden></div>
@@ -241,12 +247,18 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
   analyser = ctx.createAnalyser(); analyser.fftSize = 16384; analyser.smoothingTimeConstant = 0.6;
   const out = ctx.createGain(); out.gain.value = 0.9;
   sock.output.connect(out); out.connect(analyser); out.connect(ctx.destination);
-  // every dongle on the shelf, loaded without sound until it is plugged in
-  const SHELF = [['crest', 'dongles/crest/dongle.json', 'Adult, narrow'], ['glass', 'dongles/glass/dongle.json', 'Armonica']];
-  const D = {};
+  // every dongle on the shelf, loaded without sound until it is plugged in, each on its first preset
+  const D = {}, SHELF = [];
   try {
-    for (const [id, url, pre] of SHELF) D[id] = await InvisibleDongles.load(null, url, { preset: pre });
+    const cat = await InvisibleDongles.catalogue('dongles.json');
+    for (const x of cat.dongles) {
+      const d = await InvisibleDongles.load(null, 'dongles/' + x.id + '/dongle.json');
+      const pre = d.presets[0] ? d.presets[0].name : '';
+      if (pre) d.preset(pre);
+      D[x.id] = d; SHELF.push([x.id, pre]);
+    }
   } catch (e) { $('knobs').textContent = 'A dongle did not load: ' + e.message; return; }
+  const KEYS_FROM = { acoustic: 48, orbitakt: 48 };
   // Invisible Hands: every dongle's knobs, movable by anyone in the room
   if (window.InvisibleHands) {
     hands = InvisibleHands.create({ app: 'invisible-dongles', name: 'Invisible Dongles', params: Object.values(D).flatMap(d => d.handsParams()) });
@@ -259,9 +271,9 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
     if (dg) dg.sleep(true);
     dg = D[id];
     $('knobs').replaceChildren(InvisibleDongles.panel(dg, { hands }));
-    const pre = SHELF.find(x => x[0] === id)[2];
+    const pre = SHELF.find(x => x[0] === id)[1];
     for (const b of $('knobs').querySelectorAll('.idg-presets button')) if (b.textContent === pre) b.setAttribute('aria-pressed', 'true');
-    document.querySelectorAll('#pick button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+    document.querySelectorAll('.picks button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
     const effect = dg.kind === 'effect';
     for (const el of ['.srcs[aria-label="Sound source"]', '.chain', '.bypass', '#phones']) document.querySelector(el).hidden = !effect;
     $('effectCard').querySelector('h3').textContent = effect ? '1 · Pick a sound' : '1 · Play it';
@@ -270,7 +282,7 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
     $('bypass').checked = false;
     try { await sock.plug(dg); } catch (e) { $('err').textContent = 'The dongle did not start: ' + e.message; $('err').hidden = false; return; }
     if (!effect) {
-      kb = InvisibleDongles.keys(dg, { from: 60, octaves: 2 });
+      kb = InvisibleDongles.keys(dg, { from: KEYS_FROM[id] || 60, octaves: 2 });
       $('playBox').replaceChildren(kb);
       kb.addEventListener('pointerdown', () => ctx.resume(), true);
       addEventListener('keydown', () => ctx.resume(), { once: true });
@@ -279,11 +291,13 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
   }
   for (const [id] of SHELF) {
     const b = document.createElement('button'); b.className = 'btn'; b.dataset.id = id; b.setAttribute('aria-pressed', 'false');
-    b.append(InvisibleDongles.icon({ size: 18 }), D[id].name + (D[id].by ? ' · ' + D[id].by : ''));
+    b.append(InvisibleDongles.icon({ size: 16 }), D[id].name);
+    b.title = D[id].about + (D[id].by ? ' (' + D[id].by + ')' : '');
     b.addEventListener('click', () => choose(id));
-    $('pick').append(b);
+    $(D[id].kind === 'effect' ? 'pickFx' : 'pickInst').append(b);
   }
-  await choose(new URLSearchParams(location.search).get('dongle') === 'glass' ? 'glass' : 'crest');
+  const want = new URLSearchParams(location.search).get('dongle');
+  await choose(D[want] ? want : 'crest');
 
   $('bypass').addEventListener('change', async () => {
     if ($('bypass').checked) sock.unplug(); else { await sock.plug(dg); dg.sleep(!current); }

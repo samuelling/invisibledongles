@@ -17,6 +17,12 @@ Snap one app's sound engine into another. A **dongle** is a small package at an 
 - `invisible-dongles.js`: the library: `load`, `socket`, `panel`, `icon`, `catalogue`, and each dongle's `handsParams()` for Invisible Hands.
 - `dongles/crest/`: the first dongle. Jan Brascamp's airway model from [Windpipes and Crests](https://janbrascamp.github.io/windpipes-and-crests/): one uniform tube, closed at the voice and open at the far end (resonances at odd multiples of c/4L), as a live digital waveguide, with the voice pitch-shifted ("source size") and, with "capture", pulled onto the tube's resonances the way Jan's narrow passages capture the source. Presets: adult Parasaurolophus with narrow or wide passages, juvenile, sandhill and whooping crane, mouth open.
 - `dongles/glass/`: a playable dongle (`notes: true`). Eight wine glasses from [GlassHouse](https://linglab.org/glasshouse/), its own shell, water and fingertip physics: `tools/make_glass_table.cjs` pre-solves the wet modes of each glass at every note its water reaches (`glass-table.json`), and `glass-dsp.js` is GlassHouse's real-time stick-slip engine, unchanged. A key pours a free glass to pitch and rubs it; big, full glasses get a slower, heavier finger, as real ones need. D3 to C6.
+- The rest of the shelf, each built from one of Sam's apps, credited and copied by a script so it can be rebuilt when the app changes:
+  - `dongles/pitch/`, `dongles/vocoder/`: Witness's newsroom pitch shifter and its vocoder (effects).
+  - `dongles/scratch/`: LiveSkratch's scratch engine (`tools/make_scratch.cjs`): any sound becomes a record, scratched by hand, by knob or by itself (effect).
+  - `dongles/acoustic/`: Acoustic's guitar engine (`tools/make_acoustic.cjs`) with a small left hand that fingers and strums chords (instrument).
+  - `dongles/frisky/`: Frisky's music box (`tools/make_frisky.mjs`): two boxes solved by Frisky's own builder into `frisky-boxes.json`, its engine with a motor added; each note puts a pin on the cylinder in front of its tine (instrument).
+  - `dongles/orbitakt/`: Orbitakt's drums and dub echo (`tools/make_orbitakt.cjs`), played from keys; each octave is the whole kit (instrument).
 - `dongles.json`: the shelf: dongles and the apps that take them.
 - `wam/`: each dongle as a Web Audio Module (`wam/<id>/index.js`, made by `tools/make_wam.mjs`), through `wam/adapter.js`. The library also loads any WAM plugin as a dongle. `vendor/wam/`: the WAM SDK (MIT).
 
@@ -26,6 +32,6 @@ Snap one app's sound engine into another. A **dongle** is a small package at an 
 
 ## Testing
 
-`tools/test_crest.mjs` runs the crest worklet in Node on a gliding buzz and prints the pitch it comes out at (narrow adult: steps at 34 and 101 Hz). `tools/test_glass.mjs` plays the glass harp in Node and prints each note's pitch. `tools/test_browser.py` runs `tools/bridge-test.html` in headless Chromium (serve the repo on port 8812 first): sealed dongles, the folder rule, isolation, and the WAM bridge both ways against two community plugins.
+`tools/test_crest.mjs` runs the crest worklet in Node on a gliding buzz and prints the pitch it comes out at (narrow adult: steps at 34 and 101 Hz). `tools/test_glass.mjs` plays the glass harp in Node and prints each note's pitch. `tools/run_sealed.mjs <folder> [notes] [knobs]` runs any sealed dongle in Node and prints what it plays. `tools/test_browser.py` runs `tools/bridge-test.html` in headless Chromium (serve the repo on port 8812 first): sealed dongles, the folder rule, isolation, and the WAM bridge both ways against two community plugins.
 
 Made by Sam with Claude, for megaZINE. The crest model is Jan Brascamp's.

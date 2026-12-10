@@ -1,0 +1,27 @@
+{
+  "identifier": "org.linglab.invisibledongles.acoustic",
+  "name": "Acoustic",
+  "vendor": "Invisible Dongles · Sam Ling",
+  "version": "1.0.0",
+  "apiVersion": "2.0.0",
+  "thumbnail": "",
+  "keywords": [
+    "invisible dongles",
+    "source"
+  ],
+  "isInstrument": true,
+  "description": "A physically modelled acoustic guitar: six strings, a pick or fingers, and a wooden body, all computed. Play a chord and a left hand lays it onto the strings the way a guitarist would and strums it.",
+  "website": "https://linglab.org/invisibledongles/",
+  "hasAudioInput": false,
+  "hasAudioOutput": true,
+  "hasAutomationInput": true,
+  "hasAutomationOutput": false,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "hasMpeInput": false,
+  "hasMpeOutput": false,
+  "hasOscInput": false,
+  "hasOscOutput": false,
+  "hasSysexInput": false,
+  "hasSysexOutput": false
+}

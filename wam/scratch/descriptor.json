@@ -1,0 +1,27 @@
+{
+  "identifier": "org.linglab.invisibledongles.scratch",
+  "name": "Scratch",
+  "vendor": "Invisible Dongles · Sam Ling",
+  "version": "1.0.0",
+  "apiVersion": "2.0.0",
+  "thumbnail": "",
+  "keywords": [
+    "invisible dongles",
+    "effect"
+  ],
+  "isInstrument": false,
+  "description": "LiveSkratch's engine: whatever you put in is cut to a virtual record you can scratch. Put a hand on it, set the platter's speed (or hand that knob to someone else), or let it scratch by itself.",
+  "website": "https://linglab.org/invisibledongles/",
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasAutomationInput": true,
+  "hasAutomationOutput": false,
+  "hasMidiInput": false,
+  "hasMidiOutput": false,
+  "hasMpeInput": false,
+  "hasMpeOutput": false,
+  "hasOscInput": false,
+  "hasOscOutput": false,
+  "hasSysexInput": false,
+  "hasSysexOutput": false
+}

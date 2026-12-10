@@ -76,5 +76,32 @@ await step('crest as a WAM plugin', async () => {
   const src = buzz(); src.connect(wam.audioNode); const m = meter(wam.audioNode); await wait(800); const r = m(); src.disconnect();
   return { name: wam.name, isInstrument: wam.descriptor.isInstrument, rms: +r.toFixed(3) };
 });
+// every dongle on the shelf, directly and as a Web Audio Module
+const shelf = await (await fetch('../dongles.json')).json();
+for (const x of shelf.dongles) {
+  await step('shelf: ' + x.id, async () => {
+    const d = await ID.load(ctx, '../dongles/' + x.id + '/dongle.json', { sealedOnly: true }); d.sleep(false);
+    if (d.presets[0]) d.preset(d.presets[0].name);
+    const m = meter(d.output); let src = null;
+    if (d.kind === 'effect') { src = buzz(); src.connect(d.input); } else { d.noteOn(60, 0.8); d.noteOn(64, 0.8); }
+    let r = 0; for (let i = 0; i < 20; i++) { await wait(60); r = Math.max(r, m()); }
+    if (src) src.disconnect(); d.allNotesOff(); d.dispose();
+    if (!(r > 0.002)) throw new Error('silent: ' + r);
+    return { kind: d.kind, rms: +r.toFixed(3) };
+  });
+  await step('as a plugin: ' + x.id, async () => {
+    const { initializeWamHost } = await import('../vendor/wam/sdk.js');
+    const [group] = await initializeWamHost(ctx);
+    const { default: WAM } = await import('../wam/' + x.id + '/index.js');
+    const wam = await WAM.createInstance(group, ctx), node = wam.audioNode, m = meter(node);
+    let src = null;
+    if (!wam.descriptor.isInstrument) { src = buzz(); src.connect(node); } else node.scheduleEvents({ type: 'wam-midi', time: ctx.currentTime, data: { bytes: [0x90, 60, 100] } });
+    let r = 0; for (let i = 0; i < 20; i++) { await wait(60); r = Math.max(r, m()); }
+    if (src) src.disconnect(); else node.scheduleEvents({ type: 'wam-midi', time: ctx.currentTime, data: { bytes: [0x80, 60, 0] } });
+    const n = Object.keys(await node.getParameterInfo()).length;
+    if (!(r > 0.002)) throw new Error('silent: ' + r);
+    return { params: n, rms: +r.toFixed(3) };
+  });
+}
 window.done = true; log('done');
 </script>

@@ -1,0 +1,27 @@
+{
+  "identifier": "org.linglab.invisibledongles.pitch",
+  "name": "Newsroom pitch",
+  "vendor": "Invisible Dongles · Sam Ling",
+  "version": "1.0.0",
+  "apiVersion": "2.0.0",
+  "thumbnail": "",
+  "keywords": [
+    "invisible dongles",
+    "effect"
+  ],
+  "isInstrument": false,
+  "description": "The voice drop from Witness: a delay-line pitch shifter like the boxes TV newsrooms used to disguise a voice. Pitch moves, speed stays, and each splice is lined up on the waveform so it doesn't warble.",
+  "website": "https://linglab.org/invisibledongles/",
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasAutomationInput": true,
+  "hasAutomationOutput": false,
+  "hasMidiInput": false,
+  "hasMidiOutput": false,
+  "hasMpeInput": false,
+  "hasMpeOutput": false,
+  "hasOscInput": false,
+  "hasOscOutput": false,
+  "hasSysexInput": false,
+  "hasSysexOutput": false
+}

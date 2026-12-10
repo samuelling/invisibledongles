@@ -1,0 +1,27 @@
+{
+  "identifier": "org.linglab.invisibledongles.frisky",
+  "name": "Frisky",
+  "vendor": "Invisible Dongles · Sam Ling",
+  "version": "1.0.0",
+  "apiVersion": "2.0.0",
+  "thumbnail": "",
+  "keywords": [
+    "invisible dongles",
+    "source"
+  ],
+  "isInstrument": true,
+  "description": "The music box from Frisky, played from keys: every note puts a pin on the turning cylinder in front of its tine, and the pin plucks it. Tines, comb, box, table, room and your head are all modelled.",
+  "website": "https://linglab.org/invisibledongles/",
+  "hasAudioInput": false,
+  "hasAudioOutput": true,
+  "hasAutomationInput": true,
+  "hasAutomationOutput": false,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "hasMpeInput": false,
+  "hasMpeOutput": false,
+  "hasOscInput": false,
+  "hasOscOutput": false,
+  "hasSysexInput": false,
+  "hasSysexOutput": false
+}
