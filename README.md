@@ -26,9 +26,13 @@ Snap one app's sound engine into another. A **dongle** is a small package at an 
 - `dongles.json`: the shelf: dongles and the apps that take them.
 - `wam/`: each dongle as a Web Audio Module (`wam/<id>/index.js`, made by `tools/make_wam.mjs`), through `wam/adapter.js`. The library also loads any WAM plugin as a dongle. `vendor/wam/`: the WAM SDK (MIT).
 
+## The bench
+
+`index.html` is a patch bay: pick a sound (microphone, a buzzing flap, a sound file, or any instrument on the shelf), then add effects, move them earlier or later, take them out. Every knob is on Invisible Hands. The patch is in the address, so it can be shared: `?src=frisky&fx=scratch,crest` plays Frisky through Scratch, then the crest.
+
 ## Apps that take dongles
 
-- [Witness](https://linglab.org/witness/): the crest is its third voice mask.
+- [Witness](https://linglab.org/witness/): its third voice, Dongles, routes the voice through any of the sealed effects it carries (Crest, Scratch), in any order.
 
 ## Testing
 

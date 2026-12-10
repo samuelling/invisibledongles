@@ -61,7 +61,25 @@ pre code { background: none; padding: 0; }
 .card h3 { font: 700 .82rem/1 var(--type); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 12px; color: var(--muted); }
 .srcs { display: flex; flex-wrap: wrap; gap: 10px; }
 .picks { display: grid; gap: 12px; margin-top: 16px; }
-.picks .pl { display: block; font: 700 .74rem/1 var(--type); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.pl { display: block; font: 700 .74rem/1 var(--type); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
+.h3gap { margin-top: 22px !important; }
+#instBtns .btn, #fxBtns .btn { font-size: .82rem; padding: 9px 12px; }
+#fxBtns .btn[disabled] { opacity: .35; cursor: default; transform: none; }
+.patch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; padding: 12px 14px; background: var(--sheet); border: 2px dashed var(--rule); font: 700 .84rem/1 var(--type); }
+.patch .arrow { color: var(--muted); }
+.stage { display: inline-flex; align-items: center; gap: 2px; border: 2px solid var(--toner); background: var(--paper); box-shadow: 3px 3px 0 var(--violet); }
+.stage.src { box-shadow: 3px 3px 0 var(--yolk); }
+.stage.end { border-style: dotted; box-shadow: none; padding: 7px 10px; color: var(--muted); }
+.stage button { font: inherit; background: none; border: 0; color: inherit; cursor: pointer; padding: 7px 8px; }
+.stage button.nm { padding-right: 4px; }
+.stage button.tool { color: var(--muted); padding: 7px 5px; }
+.stage button.tool:hover { color: var(--violet); }
+.stage.sel { background: var(--violet); color: #fff; border-color: var(--violet); }
+.stage.sel button.tool { color: #ddd; }
+.stage .idg-icon { margin-left: 6px; }
+details.stagebox { border-top: 1.5px dashed var(--rule); padding: 10px 0; }
+details.stagebox:first-child { border-top: 0; padding-top: 0; }
+details.stagebox > summary { cursor: pointer; font: 700 .8rem/1.2 var(--type); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
 .picks .btn { font-size: .82rem; padding: 9px 12px; }
 .note { font: 400 .84rem/1.45 var(--type); color: var(--muted); margin: 10px 0 0; }
 .note b { color: var(--toner); }
@@ -96,33 +114,35 @@ footer a { color: inherit; }
 
 <main class="wrap">
   <section class="sect" id="try">
-    <span class="num">01 · Try one</span>
-    <h2>Plug one in here</h2>
-    <p class="sub">Effects change any sound you put through them. Instruments you play from the keys, the computer's keyboard or a MIDI keyboard.</p>
-    <div class="picks">
-      <div><span class="pl">Effects</span><div class="srcs" id="pickFx" role="group" aria-label="Effect dongles"></div></div>
-      <div><span class="pl">Instruments</span><div class="srcs" id="pickInst" role="group" aria-label="Instrument dongles"></div></div>
-    </div>
+    <span class="num">01 · Try them</span>
+    <h2>Patch some together</h2>
+    <p class="sub">Pick a sound, then run it through as many effects as you like, in any order. Instruments play from the keys, the computer's keyboard or a MIDI keyboard.</p>
+    <div class="patch" id="patch" aria-label="The patch, from sound to your ears"></div>
     <div class="bench">
-      <div class="card" id="effectCard">
+      <div class="card">
         <h3>1 · Pick a sound</h3>
-        <div class="srcs" role="group" aria-label="Sound source">
+        <div class="srcs" role="group" aria-label="Sound to put in">
           <button class="btn" data-src="mic" aria-pressed="false">Microphone</button>
           <button class="btn" data-src="flap" aria-pressed="false">A buzzing flap</button>
           <button class="btn" data-src="file" aria-pressed="false">A sound file…</button>
           <input id="file" type="file" accept="audio/*" hidden>
         </div>
-        <p class="note" id="phones"><b>Wear headphones.</b> A microphone near speakers howls, and the crest's adult airway sits around 30 to 100 Hz, which laptop and phone speakers barely play.</p>
-        <div class="chain" aria-hidden="true"><span id="cSrc">no sound</span> → <span class="on">crest dongle</span> → <span>your ears</span></div>
-        <label class="bypass"><input type="checkbox" id="bypass"> Unplug the dongle (hear the sound as it goes in)</label>
+        <span class="pl">or play an instrument</span>
+        <div class="srcs" id="instBtns" role="group" aria-label="Instrument dongles"></div>
         <div id="playBox" hidden></div>
-        <canvas class="spec" id="spec" width="900" height="394" aria-label="Spectrum of what you hear, with the airway's resonances marked"></canvas>
-        <div class="legend"><span><i style="background:var(--violet)"></i>what comes out</span><span><i style="background:var(--red)"></i>the crest's airway resonances</span></div>
+        <h3 class="h3gap">2 · Add effects</h3>
+        <div class="srcs" id="fxBtns" role="group" aria-label="Effect dongles to add"></div>
+        <p class="note">Each one goes on the end of the patch. In the patch above, ← and → move a stage, × takes it out, and clicking its name opens its knobs.</p>
+        <label class="bypass"><input type="checkbox" id="bypass"> Bypass the effects (hear the sound as it goes in)</label>
+        <p class="note" id="phones"><b>Wear headphones.</b> A microphone near speakers howls, and the crest's adult airway sits around 30 to 100 Hz, which laptop and phone speakers barely play.</p>
+        <canvas class="spec" id="spec" width="900" height="394" aria-label="Spectrum of what you hear"></canvas>
+        <div class="legend"><span><i style="background:var(--violet)"></i>what comes out</span><span id="legCrest"><i style="background:var(--red)"></i>the crest's airway resonances</span></div>
+        <p class="note"><a href="#" id="share">Copy a link to this patch</a> <span id="shared"></span></p>
         <p class="err" id="err" hidden></p>
       </div>
       <div class="card">
-        <h3 id="knobsHead">2 · Turn the dongle</h3>
-        <div id="knobs"><p class="note">Loading the dongle…</p></div>
+        <h3>3 · Turn the knobs</h3>
+        <div id="knobs"><p class="note">Loading the shelf…</p></div>
         <div class="hands-box" id="handsBox" hidden>
           <p class="note" style="margin:0 0 8px">Let someone else turn these knobs, from anywhere, with <a href="https://linglab.org/invisiblehands/">Invisible Hands</a>:</p>
         </div>
@@ -239,72 +259,117 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
     }
   } catch (e) { $('dongleList').textContent = 'The list did not load.'; }
 
-  // ---- the bench ----
-  let ctx, sock, analyser, srcNode, srcStop, current = null, hands, kb = null;
+  // ---- the bench: a source, then a chain of effects, then your ears ----
   const AC = window.AudioContext || window.webkitAudioContext;
-  ctx = new AC({ latencyHint: 'interactive' });
-  sock = InvisibleDongles.socket(ctx, { empty: 'pass' });
-  analyser = ctx.createAnalyser(); analyser.fftSize = 16384; analyser.smoothingTimeConstant = 0.6;
-  const out = ctx.createGain(); out.gain.value = 0.9;
-  sock.output.connect(out); out.connect(analyser); out.connect(ctx.destination);
-  // every dongle on the shelf, loaded without sound until it is plugged in, each on its first preset
-  const D = {}, SHELF = [];
+  const ctx = new AC({ latencyHint: 'interactive' });
+  const analyser = ctx.createAnalyser(); analyser.fftSize = 16384; analyser.smoothingTimeConstant = 0.6;
+  const out = ctx.createGain(); out.gain.value = 0.9; out.connect(analyser); out.connect(ctx.destination);
+  // every dongle on the shelf, loaded without sound until it is used, each on its first preset.
+  // One of each: so a dongle sits in the patch at most once, and its knobs keep the same Invisible Hands ids.
+  const D = {}, ORDER = [];
   try {
     const cat = await InvisibleDongles.catalogue('dongles.json');
     for (const x of cat.dongles) {
       const d = await InvisibleDongles.load(null, 'dongles/' + x.id + '/dongle.json');
-      const pre = d.presets[0] ? d.presets[0].name : '';
-      if (pre) d.preset(pre);
-      D[x.id] = d; SHELF.push([x.id, pre]);
+      if (d.presets[0]) d.preset(d.presets[0].name);
+      D[x.id] = d; ORDER.push(x.id);
     }
   } catch (e) { $('knobs').textContent = 'A dongle did not load: ' + e.message; return; }
-  const KEYS_FROM = { acoustic: 48, orbitakt: 48 };
-  // Invisible Hands: every dongle's knobs, movable by anyone in the room
+  let hands = null;
   if (window.InvisibleHands) {
-    hands = InvisibleHands.create({ app: 'invisible-dongles', name: 'Invisible Dongles', params: Object.values(D).flatMap(d => d.handsParams()) });
+    hands = InvisibleHands.create({ app: 'invisible-dongles', name: 'Invisible Dongles', params: ORDER.flatMap(id => D[id].handsParams()) });
     $('handsBox').hidden = false; $('handsBox').append(hands.panel());
   }
-  let dg = null;
-  const bypassed = () => $('bypass').checked;
-  async function choose(id) {
-    if (kb) { kb.destroy(); kb = null; }
-    if (dg) dg.sleep(true);
-    dg = D[id];
-    $('knobs').replaceChildren(InvisibleDongles.panel(dg, { hands }));
-    const pre = SHELF.find(x => x[0] === id)[1];
-    for (const b of $('knobs').querySelectorAll('.idg-presets button')) if (b.textContent === pre) b.setAttribute('aria-pressed', 'true');
-    document.querySelectorAll('.picks button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-    const effect = dg.kind === 'effect';
-    for (const el of ['.srcs[aria-label="Sound source"]', '.chain', '.bypass', '#phones']) document.querySelector(el).hidden = !effect;
-    $('effectCard').querySelector('h3').textContent = effect ? '1 · Pick a sound' : '1 · Play it';
-    $('playBox').hidden = effect;
-    if (!effect) { stopSource(); document.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', 'false')); }
-    $('bypass').checked = false;
-    try { await sock.plug(dg); } catch (e) { $('err').textContent = 'The dongle did not start: ' + e.message; $('err').hidden = false; return; }
-    if (!effect) {
-      kb = InvisibleDongles.keys(dg, { from: KEYS_FROM[id] || 60, octaves: 2 });
-      $('playBox').replaceChildren(kb);
-      kb.addEventListener('pointerdown', () => ctx.resume(), true);
-      addEventListener('keydown', () => ctx.resume(), { once: true });
-      dg.sleep(false);
-    } else dg.sleep(!current);
-  }
-  for (const [id] of SHELF) {
-    const b = document.createElement('button'); b.className = 'btn'; b.dataset.id = id; b.setAttribute('aria-pressed', 'false');
-    b.append(InvisibleDongles.icon({ size: 16 }), D[id].name);
-    b.title = D[id].about + (D[id].by ? ' (' + D[id].by + ')' : '');
-    b.addEventListener('click', () => choose(id));
-    $(D[id].kind === 'effect' ? 'pickFx' : 'pickInst').append(b);
-  }
-  const want = new URLSearchParams(location.search).get('dongle');
-  await choose(D[want] ? want : 'crest');
+  const KEYS_FROM = { acoustic: 48, orbitakt: 48 };
+  const SRC_NAMES = { mic: 'Microphone', flap: 'Buzzing flap', file: 'Sound file' };
+  let src = null;            // 'mic' | 'flap' | 'file' | an instrument's id
+  let srcNode = null, srcStop = null, srcLabel = '';
+  let chain = [];            // effect ids, in order
+  let open = null;           // the stage whose knobs are open
+  let links = [], kb = null;
+  const panels = {};
+  const isFx = id => D[id] && D[id].kind === 'effect';
 
-  $('bypass').addEventListener('change', async () => {
-    if ($('bypass').checked) sock.unplug(); else { await sock.plug(dg); dg.sleep(!current); }
+  // ---- wiring ----
+  async function wire() {
+    for (const [a, b] of links) { try { a.disconnect(b); } catch (e) {} }
+    links = [];
+    const link = (a, b) => { a.connect(b); links.push([a, b]); };
+    const fx = $('bypass').checked ? [] : chain;
+    let head = null;
+    if (src && D[src]) { await D[src].attach(ctx); head = D[src].output; }
+    else if (srcNode) head = srcNode;
+    if (head) {
+      let cur = head;
+      for (const id of fx) { await D[id].attach(ctx); link(cur, D[id].input); cur = D[id].output; }
+      link(cur, out);
+    }
+    for (const id of ORDER) D[id].sleep(!(id === src || (head && fx.includes(id))));
+    drawPatch(); drawKnobs(); saveLink();
+  }
+
+  // ---- the patch row ----
+  function stage(cls, label, id, tools) {
+    const el = document.createElement('span'); el.className = 'stage ' + cls + (open === id ? ' sel' : '');
+    const nm = document.createElement('button'); nm.className = 'nm'; nm.type = 'button'; nm.textContent = label;
+    if (id) nm.addEventListener('click', () => { open = id; drawPatch(); drawKnobs(); });
+    else nm.disabled = true;
+    el.append(nm);
+    for (const [t, title, fn] of tools || []) { const b = document.createElement('button'); b.className = 'tool'; b.type = 'button'; b.textContent = t; b.title = title; b.setAttribute('aria-label', title + ': ' + label); b.addEventListener('click', fn); el.append(b); }
+    return el;
+  }
+  function drawPatch() {
+    const p = $('patch'); p.textContent = '';
+    const arrow = () => { const a = document.createElement('span'); a.className = 'arrow'; a.textContent = '→'; return a; };
+    p.append(stage('src', src ? (D[src] ? D[src].name : srcLabel || SRC_NAMES[src]) : 'pick a sound', D[src] ? src : null));
+    chain.forEach((id, i) => {
+      p.append(arrow(), stage('', D[id].name, id, [
+        ['←', 'Move earlier', () => { if (i > 0) { [chain[i - 1], chain[i]] = [chain[i], chain[i - 1]]; wire(); } }],
+        ['→', 'Move later', () => { if (i < chain.length - 1) { [chain[i + 1], chain[i]] = [chain[i], chain[i + 1]]; wire(); } }],
+        ['×', 'Take out', () => { chain.splice(i, 1); if (open === id) open = chain[0] || (D[src] ? src : null); wire(); }]
+      ]));
+    });
+    p.append(arrow(), stage('end', 'your ears'));
+    document.querySelectorAll('#fxBtns button').forEach(b => { b.disabled = chain.includes(b.dataset.id); });
+    document.querySelectorAll('#instBtns button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === src)));
+    document.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.src === src)));
+    $('legCrest').hidden = !chain.includes('crest');
+  }
+  // knobs for every stage, the selected one open
+  function drawKnobs() {
+    const box = $('knobs'); box.textContent = '';
+    const ids = [...(D[src] ? [src] : []), ...chain];
+    if (!ids.length) { box.innerHTML = '<p class="note">Pick an instrument or add an effect, and its knobs appear here.</p>'; return; }
+    if (!ids.includes(open)) open = ids[ids.length - 1];
+    for (const id of ids) {
+      const det = document.createElement('details'); det.className = 'stagebox'; det.open = id === open;
+      const sm = document.createElement('summary'); sm.textContent = (id === src ? 'Sound · ' : 'Effect · ') + D[id].name; det.append(sm);
+      if (!panels[id]) panels[id] = InvisibleDongles.panel(D[id], { hands });
+      det.append(panels[id]);
+      det.addEventListener('toggle', () => { if (det.open && open !== id) { open = id; drawPatch(); } });
+      box.append(det);
+    }
+  }
+  // the patch lives in the address, so it can be shared: ?src=frisky&fx=scratch,crest
+  function saveLink() {
+    const q = [];
+    if (src && src !== 'file' && src !== 'mic') q.push('src=' + src);
+    if (chain.length) q.push('fx=' + chain.join(','));
+    history.replaceState(null, '', location.pathname + (q.length ? '?' + q.join('&') : '') + location.hash);
+  }
+  $('share').addEventListener('click', async e => {
+    e.preventDefault();
+    try { await navigator.clipboard.writeText(location.href); $('shared').textContent = 'copied'; } catch (x) { $('shared').textContent = location.href; }
+    setTimeout(() => { $('shared').textContent = ''; }, 3000);
   });
 
-  function stopSource() { if (srcStop) srcStop(); srcStop = null; if (srcNode) { try { srcNode.disconnect(); } catch (e) {} } srcNode = null; current = null; if (dg && dg.kind === 'effect') dg.sleep(true); $('cSrc').textContent = 'no sound'; }
-
+  // ---- sources ----
+  function stopSource() {
+    if (srcStop) srcStop(); srcStop = null;
+    srcNode = null;
+    if (kb) { kb.destroy(); kb = null; }
+    $('playBox').hidden = true;
+  }
   // a vibrating flap, like the source on Jan's page: a buzz whose pitch drifts slowly up and down
   function flap() {
     const o = ctx.createOscillator(); o.type = 'sawtooth';
@@ -312,7 +377,7 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
     const g = ctx.createGain(); g.gain.value = 0.25;
     const t = ctx.currentTime;
     o.frequency.setValueAtTime(110, t);
-    for (let k = 0; k < 40; k++) {                   // slow sweeps between 90 and 260 Hz, with puffs
+    for (let k = 0; k < 40; k++) {
       const a = t + k * 3; o.frequency.exponentialRampToValueAtTime(k % 2 ? 95 : 250, a + 3);
       g.gain.setValueAtTime(0.25, a); g.gain.linearRampToValueAtTime(0.16, a + 1.4); g.gain.linearRampToValueAtTime(0.25, a + 2.8);
     }
@@ -321,38 +386,61 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
     o.connect(lp).connect(g); o.start(); vib.start();
     return [g, () => { o.stop(); vib.stop(); }];
   }
-
-  async function use(kind) {
+  async function setSource(kind, quiet) {
     $('err').hidden = true;
-    await ctx.resume();
+    if (!quiet) ctx.resume();
+    if (src === kind && !D[kind]) { stopSource(); src = null; return wire(); }      // pressing it again turns it off
     stopSource();
     if (kind === 'mic') {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
-        srcNode = ctx.createMediaStreamSource(stream);
-        srcStop = () => stream.getTracks().forEach(t => t.stop());
-        $('cSrc').textContent = 'your microphone';
-      } catch (e) { $('err').textContent = 'No microphone: ' + e.message; $('err').hidden = false; return; }
+        srcNode = ctx.createMediaStreamSource(stream); srcStop = () => stream.getTracks().forEach(t => t.stop());
+      } catch (e) { $('err').textContent = 'No microphone: ' + e.message; $('err').hidden = false; src = null; return wire(); }
     } else if (kind === 'flap') {
-      const [n, stop] = flap(); srcNode = n; srcStop = stop; $('cSrc').textContent = 'a buzzing flap';
+      const [n, stop] = flap(); srcNode = n; srcStop = stop;
     } else if (kind === 'file') {
       const f = await new Promise(res => { $('file').onchange = () => res($('file').files[0]); $('file').click(); });
       if (!f) return;
       try {
         const buf = await ctx.decodeAudioData(await f.arrayBuffer());
         const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start();
-        srcNode = s; srcStop = () => s.stop(); $('cSrc').textContent = f.name;
+        srcNode = s; srcStop = () => s.stop(); srcLabel = f.name;
       } catch (e) { $('err').textContent = 'Could not play that file.'; $('err').hidden = false; return; }
+    } else if (D[kind]) {
+      kb = InvisibleDongles.keys(D[kind], { from: KEYS_FROM[kind] || 60, octaves: 2 });
+      $('playBox').replaceChildren(kb); $('playBox').hidden = false;
+      kb.addEventListener('pointerdown', () => ctx.resume(), true);
+      addEventListener('keydown', () => ctx.resume(), { once: true });
+      open = kind;
     }
-    current = kind;
-    srcNode.connect(sock.input);
-    dg.sleep(false);
-    document.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.src === kind)));
+    src = kind;
+    await wire();
   }
-  document.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => {
-    if (b.getAttribute('aria-pressed') === 'true') { stopSource(); b.setAttribute('aria-pressed', 'false'); return; }
-    use(b.dataset.src);
-  }));
+  document.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => setSource(b.dataset.src)));
+  for (const id of ORDER) {
+    const d = D[id], b = document.createElement('button'); b.className = 'btn'; b.dataset.id = id; b.type = 'button';
+    b.append(InvisibleDongles.icon({ size: 16 }), d.name);
+    b.title = d.about + (d.by ? ' (' + d.by + ')' : '');
+    if (d.kind === 'effect') {
+      b.addEventListener('click', () => { if (!chain.includes(id)) { chain.push(id); open = id; ctx.resume(); wire(); } });
+      $('fxBtns').append(b);
+    } else {
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => setSource(id));
+      $('instBtns').append(b);
+    }
+  }
+  $('bypass').addEventListener('change', wire);
+  window.bench = { get src() { return src; }, get chain() { return chain.slice(); }, level() { const b = new Float32Array(2048); analyser.getFloatTimeDomainData(b); let x = 0; for (const v of b) x += v * v; return Math.sqrt(x / b.length); } };   // for tests
+
+  // start from the address (?src=…&fx=…; ?dongle=… still works), or the crest on its own
+  const q = new URLSearchParams(location.search), want = q.get('dongle');
+  chain = (q.get('fx') || (want && isFx(want) ? want : '')).split(',').filter(isFx).filter((x, i, a) => a.indexOf(x) === i);
+  const s0 = q.get('src') || (want && D[want] && !isFx(want) ? want : '');
+  if (!chain.length && !s0) chain = ['crest'];
+  if (D[s0] && !isFx(s0)) await setSource(s0, true);
+  else if (s0 === 'flap') await setSource('flap', true);
+  else await wire();
 
   // ---- spectrum, with the airway's resonances in red ----
   const cv = $('spec'), g2 = cv.getContext('2d'), bins = new Float32Array(analyser.frequencyBinCount);
@@ -364,7 +452,7 @@ settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</c
     g2.font = '20px "Courier Prime", monospace'; g2.fillStyle = css('--muted');
     for (const f of [30, 50, 100, 200, 500, 1000]) { g2.fillRect(x(f), H - 26, 1, 8); g2.fillText(f >= 1000 ? f / 1000 + 'k' : f, x(f) + 4, H - 8); }
     // resonances: odd multiples of c / 4L
-    const L = bypassed() || dg.id !== 'crest' ? 0 : dg.get('length');
+    const L = $('bypass').checked || !chain.includes('crest') ? 0 : D.crest.get('length');
     if (L) {
       g2.fillStyle = css('--red'); g2.globalAlpha = 0.55;
       const F1 = 350 / (4 * L);

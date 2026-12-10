@@ -3,6 +3,7 @@
 This repo is the source of Invisible Dongles and its website. (To plug a dongle into some other app, or make one, read `INVISIBLE_DONGLES.md` instead.)
 
 - **The website is this repo on GitHub Pages**, from `main`, root: https://linglab.org/invisibledongles/. `index.html` is the landing page and the test bench. People and apps load `invisible-dongles.js` and `dongles/*/` straight from it, so `main` must always work.
+- The bench is a patch bay (source → effect chain → out, `?src=&fx=` in the address). Witness keeps copies of the sealed effects it offers in its `vendor/dongles/` (crest, scratch): update them when those change.
 - Keep `invisible-dongles.js` and `INVISIBLE_DONGLES.md` in step. Format changes that old dongles or hosts couldn't ignore raise `VERSION` (and the `dongles:` field). Avoid them.
 - Apps that ship a dongle vendor a copy (Witness keeps one in its `vendor/`). After changing a dongle here, update their copies too, or say which ones are behind.
 - Dongles on the shelf are **sealed** (`dongle.json` + worklets only); keep them that way. After adding or changing one, run `node tools/make_wam.mjs` (its Web Audio Module wrapper) and `python3 tools/test_browser.py` with the repo served on port 8812.
