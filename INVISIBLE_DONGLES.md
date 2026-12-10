@@ -131,7 +131,7 @@ Web Audio Modules (WAM 2.0) is the open plugin standard for web audio. The bridg
 
 ## Part D. MEGAjam
 
-`megajam/` makes the shelf's instruments a [MEGAjam](https://linglab.org/jamjam/) library: `megajam.json` lists them, and `bridge.js` turns any instrument dongle into a MEGAjam instrument (knobs become parameters, `log` knobs `exp`, choices options; presets become patches). MEGAjam hangs the library on its gear wall, pinned to a commit of this repo (`github:samuelling/invisibledongles@<commit>/megajam`), so every jammer loads identical code. Its rule is determinism: every browser plays its own copy from the same notes, so the dongles are `timed`, seeded, and free of `Math.random`. After changing an instrument dongle, update the pin in MEGAjam (`FEATURED` in `src/main.js`) and run its `tests/dongles.test.cjs`.
+`megajam/` makes the shelf's instruments a [MEGAjam](https://linglab.org/jamjam/) library: `megajam.json` lists them (not Acoustic: MEGAjam already hangs the whole guitar from its own repo), and `bridge.js` turns any instrument dongle into a MEGAjam instrument (knobs become parameters, `log` knobs `exp`, choices options; presets become patches). MEGAjam hangs the library on its gear wall, pinned to a commit of this repo (`github:samuelling/invisibledongles@<commit>/megajam`), so every jammer loads identical code. Its rule is determinism: every browser plays its own copy from the same notes, so the dongles are `timed`, seeded, and free of `Math.random`. After changing an instrument dongle, update the pin in MEGAjam (`FEATURED` in `src/main.js`) and run its `tests/dongles.test.cjs`.
 
 ## Files
 

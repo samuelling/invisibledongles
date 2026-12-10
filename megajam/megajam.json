@@ -14,14 +14,6 @@
       "blurb": "Eight simulated wine glasses"
     },
     {
-      "id": "acoustic",
-      "file": "bridge.js",
-      "arg": "acoustic",
-      "name": "Acoustic",
-      "family": "Invisible Dongles",
-      "blurb": "A physically modelled acoustic guitar: six strings, a pick or fingers, and a wooden body, all computed"
-    },
-    {
       "id": "frisky",
       "file": "bridge.js",
       "arg": "frisky",
