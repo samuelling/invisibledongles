@@ -368,7 +368,13 @@
       '.idg-kb i.on{background:var(--idg-violet,#5B3FB0)!important;border-color:var(--idg-violet,#5B3FB0)}' +
       '.idg-kb i span{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;opacity:.55;pointer-events:none}' +
       '.idg-krow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.86em}' +
-      '.idg-krow button{font:inherit;padding:4px 10px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}';
+      '.idg-krow button{font:inherit;padding:4px 10px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}' +
+      '.idg-chain{display:grid;gap:10px}.idg-stages,.idg-add{display:flex;flex-wrap:wrap;gap:6px;align-items:center}' +
+      '.idg-stage{display:inline-flex;align-items:center;gap:2px;padding:3px 4px 3px 10px;border-radius:999px;background:var(--idg-violet,#5B3FB0);color:#fff}.idg-stage b{font-weight:600;margin-right:4px}' +
+      '.idg-stage button{font:inherit;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}.idg-stage button:hover{background:rgba(255,255,255,.2)}' +
+      '.idg-stages>i{font-style:normal;opacity:.6}.idg-empty{opacity:.7;font-size:.9em}' +
+      '.idg-add button{font:inherit;font-size:.9em;padding:4px 10px;border-radius:999px;border:1.5px dashed currentColor;background:transparent;color:inherit;cursor:pointer}' +
+      '.idg-knobs{display:grid;gap:8px}.idg-knobs summary{cursor:pointer;font-weight:600}.idg-knobs .idg-panel{padding:8px 0 4px}';
     document.head.appendChild(css);
   }
 
@@ -499,12 +505,79 @@
     return box;
   }
 
+  // ---- a chain: dongles in an order the listener chooses, with its own controls -----------------
+  // chain({ dongles: [d, …], order: ['crest'], empty: 'pass'|'mute', hands, onchange })
+  //   c.el                      the controls: the chain as stages (← → ×), + buttons, a knob panel per stage
+  //   c.connect(ctx, from, to)  wires from → each dongle in order → to (call again to move it)
+  //   c.order, c.set([...ids])  read or set the order; ids not offered are ignored
+  // Only links that change are touched; dongles out of the chain sleep. With nothing in it, 'pass'
+  // joins from to to, 'mute' leaves them apart.
+  function chain(o) {
+    o = o || {}; style();
+    var list = Array.isArray(o.dongles) ? o.dongles : Object.keys(o.dongles || {}).map(function (k) { return o.dongles[k]; });
+    var by = {}; list.forEach(function (d) { by[d.id] = d; });
+    var order = (o.order || []).filter(function (id) { return by[id]; });
+    var ctx = null, from = null, to = null, links = [], route = '', q = Promise.resolve(), panels = {}, subs = [];
+    if (o.onchange) subs.push(o.onchange);
+    var el = document.createElement('div'); el.className = 'idg-chain';
+    var stages = document.createElement('div'); stages.className = 'idg-stages'; stages.setAttribute('role', 'list'); stages.setAttribute('aria-label', o.label || 'Dongle chain');
+    var add = document.createElement('div'); add.className = 'idg-add'; add.setAttribute('role', 'group'); add.setAttribute('aria-label', 'Add a dongle');
+    var knobs = document.createElement('div'); knobs.className = 'idg-knobs';
+    el.appendChild(stages); el.appendChild(add); el.appendChild(knobs);
+    function btn(t, label, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', fn); return b; }
+    function changed() { draw(); wire(); subs.forEach(function (f) { try { f(order.slice()); } catch (e) {} }); }
+    function draw() {
+      stages.textContent = ''; add.textContent = ''; knobs.textContent = '';
+      if (!order.length) { var e = document.createElement('span'); e.className = 'idg-empty'; e.textContent = o.empty === 'mute' ? 'Nothing plugged in: silent' : 'Nothing plugged in: straight through'; stages.appendChild(e); }
+      order.forEach(function (id, i) {
+        var d = by[id], s = document.createElement('span'); s.className = 'idg-stage'; s.setAttribute('role', 'listitem');
+        if (i) { var ar = document.createElement('i'); ar.textContent = '→'; ar.setAttribute('aria-hidden', 'true'); stages.appendChild(ar); }
+        var n = document.createElement('b'); n.textContent = d.name; s.appendChild(n);
+        s.appendChild(btn('←', 'Move earlier: ' + d.name, function () { if (i > 0) { order.splice(i, 1); order.splice(i - 1, 0, id); changed(); } }));
+        s.appendChild(btn('→', 'Move later: ' + d.name, function () { if (i < order.length - 1) { order.splice(i, 1); order.splice(i + 1, 0, id); changed(); } }));
+        s.appendChild(btn('×', 'Take out: ' + d.name, function () { order.splice(i, 1); changed(); }));
+        stages.appendChild(s);
+        var det = document.createElement('details'); det.open = i === order.length - 1;
+        var sum = document.createElement('summary'); sum.textContent = d.name; det.appendChild(sum);
+        if (!panels[id]) panels[id] = panel(d, { hands: o.hands, head: false });
+        det.appendChild(panels[id]); knobs.appendChild(det);
+      });
+      list.forEach(function (d) { if (order.indexOf(d.id) < 0) add.appendChild(btn('+ ' + d.name, 'Add ' + d.name, function () { order.push(d.id); changed(); })); });
+    }
+    function wire() {
+      q = q.then(async function () {
+        if (!ctx) return;
+        var r = order.join(','); if (r === route) return; route = r;
+        links.forEach(function (l) { try { l[0].disconnect(l[1]); } catch (e) {} }); links = [];
+        var cur = from;
+        for (var i = 0; i < order.length; i++) {
+          var d = by[order[i]]; await d.attach(ctx);
+          if (d.input) { cur.connect(d.input); links.push([cur, d.input]); }
+          cur = d.output;
+        }
+        if (order.length || o.empty !== 'mute') { cur.connect(to); links.push([cur, to]); }
+        list.forEach(function (d) { if (d.sleep) d.sleep(order.indexOf(d.id) < 0); });
+      }).catch(function (e) { if (typeof console !== 'undefined') console.warn('dongle chain', e); });
+      return q;
+    }
+    draw();
+    return {
+      el: el,
+      get order() { return order.slice(); },
+      get dongles() { return by; },
+      set: function (ids) { order = (ids || []).filter(function (id, i, a) { return by[id] && a.indexOf(id) === i; }); changed(); return q; },
+      connect: function (c, a, b) { links.forEach(function (l) { try { l[0].disconnect(l[1]); } catch (e) {} }); links = []; route = '\u0000'; ctx = c; from = a; to = b; return wire(); },
+      onchange: function (f) { subs.push(f); },
+      ready: function () { return q; }
+    };
+  }
+
   // The list of known dongles, kept on the site.
   function catalogue(url) {
     return fetch(url || 'https://linglab.org/invisibledongles/dongles.json').then(function (r) { return r.json(); });
   }
 
-  var api = { version: VERSION, load: load, socket: socket, panel: panel, keys: keys, icon: function (o) { return icon(o); },
+  var api = { version: VERSION, load: load, socket: socket, chain: chain, panel: panel, keys: keys, icon: function (o) { return icon(o); },
     catalogue: catalogue, toNorm: toNorm, fromNorm: fromNorm, wamSdk: null };
   root.InvisibleDongles = api;
 })(typeof window !== 'undefined' ? window : globalThis);
