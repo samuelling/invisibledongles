@@ -226,7 +226,14 @@
   }
 
   function wrap(def, url, opts) {
-    var values = {}, listeners = [], asleep = false, inst = null, attaching = null, down = new Set();
+    var values = {}, listeners = [], asleep = false, inst = null, attaching = null, down = new Set(), actx = null, timers = new Set();
+    // a note with a time ahead of now waits for it here, so every dongle plays in time without having to
+    // schedule (dongles may ignore time; most do)
+    function later(time, fn) {
+      var wait = actx && time != null && isFinite(time) ? (time - actx.currentTime) * 1000 : 0;
+      if (wait < 4) return fn();
+      var h = setTimeout(function () { timers.delete(h); fn(); }, wait); timers.add(h);
+    }
     function call(fn, a, b, c) { if (inst && typeof inst[fn] === 'function') { try { inst[fn](a, b, c); } catch (e) { if (root.console) root.console.error(e); } } }
     def.params.forEach(function (p) { values[p.id] = p.value; });
     function param(id) { for (var i = 0; i < def.params.length; i++) if (def.params[i].id === id) return def.params[i]; return null; }
@@ -249,6 +256,7 @@
       // build the sound engine in this AudioContext (once); knob values set before now carry over
       attach: function (ctx) {
         if (inst) return Promise.resolve(d);
+        actx = ctx;
         if (!attaching) attaching = build(ctx, def, url).then(function (x) {
           inst = x; def.params.forEach(function (p) { push(p.id); });
           if (asleep) { try { inst.sleep && inst.sleep(true); } catch (e) {} }
@@ -272,10 +280,19 @@
         note = +note; if (!isFinite(note)) return;
         velocity = velocity == null ? 0.8 : clamp(+velocity || 0, 0, 1);
         if (velocity === 0) return d.noteOff(note, time);
-        down.add(note); call('noteOn', note, velocity, time);
+        later(time, function () { down.add(note); call('noteOn', note, velocity, time); });
       },
-      noteOff: function (note, time) { note = +note; down.delete(note); call('noteOff', note, time); },
-      allNotesOff: function () { down.clear(); if (inst && inst.allNotesOff) call('allNotesOff'); else down.forEach(function (n) { call('noteOff', n); }); },
+      noteOff: function (note, time) { note = +note; later(time, function () { down.delete(note); call('noteOff', note, time); }); },
+      // a note with a length: on at time (or now), off dur seconds later
+      note: function (note, velocity, dur, time) {
+        var t0 = time != null && isFinite(time) ? time : actx ? actx.currentTime : 0;
+        d.noteOn(note, velocity, t0); d.noteOff(note, t0 + Math.max(0.02, +dur || 0.25));
+      },
+      allNotesOff: function () {
+        timers.forEach(function (h) { clearTimeout(h); }); timers.clear();
+        var held = Array.from(down); down.clear();
+        if (inst && inst.allNotesOff) call('allNotesOff'); else held.forEach(function (n) { call('noteOff', n); });
+      },
       // raw MIDI bytes (a Web MIDI message's data): note on/off, all notes off
       midi: function (data) {
         var st = data[0] & 0xf0, a = data[1], b = data[2];
