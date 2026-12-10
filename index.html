@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invisible Dongles · snap one app's sound engine into another</title>
+<meta name="description" content="Invisible Dongles: a small free format for lending one app's sound engine to another. Plug a dongle into your page's audio and your sound runs through it. From megaZINE.">
+<link rel="icon" href="brand/idg-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Courier+Prime:wght@400;700&family=Spline+Sans:wght@400;500;600&display=swap">
+<style>
+/* Invisible Dongles: a sibling of Invisible Hands. Violet and yolk on warm paper. */
+:root {
+  --paper: #F2EFE6; --sheet: #FBFAF5; --toner: #16181B; --muted: #5A5F66; --rule: #D3CDBC;
+  --violet: #5B3FB0; --yolk: #FFB000; --red: #D62839;
+  --idg-violet: var(--violet); --idg-yellow: var(--yolk); --idg-cut: var(--paper);
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --body: "Spline Sans", "Helvetica Neue", Arial, sans-serif;
+  --type: "Courier Prime", "Courier New", Courier, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #111017; --sheet: #191723; --toner: #ECEBE5; --muted: #A3A0AF; --rule: #2E2B3A; --violet: #9C82F2; --yolk: #FFC233; --red: #FF5D6A; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--toner); font: 400 1rem/1.55 var(--body); overflow-x: clip; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--violet); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--yolk); outline-offset: 2px; }
+code, pre { font-family: var(--type); }
+code { font-size: .95em; background: color-mix(in srgb, var(--violet) 10%, transparent); padding: 0 .25em; }
+pre { background: var(--sheet); border: 1.5px solid var(--toner); padding: 14px 16px; overflow-x: auto; font-size: .86rem; line-height: 1.5; box-shadow: 4px 4px 0 var(--yolk); }
+pre code { background: none; padding: 0; }
+
+.mast { padding-block: 30px 26px; border-bottom: 2px solid var(--toner); }
+.kicker { font: 700 .78rem/1 var(--type); letter-spacing: .14em; text-transform: uppercase; display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); }
+.kicker a { color: inherit; text-decoration: none; } .kicker a:hover { color: var(--violet); }
+.brandrow { display: flex; align-items: center; gap: clamp(12px, 3vw, 30px); margin: 22px 0 16px; }
+.brandrow .idg-icon { width: clamp(76px, 15vw, 170px); height: auto; color: var(--toner); }
+.logo { font: 900 clamp(3.2rem, 12.5vw, 9rem)/.82 var(--display); text-transform: uppercase; margin: 0; letter-spacing: .005em; }
+.logo span { display: block; } .logo .lc { color: var(--violet); text-shadow: .035em .03em 0 var(--yolk); }
+.lede { font: 400 clamp(1.15rem, 2.6vw, 1.5rem)/1.35 var(--body); max-width: 36ch; margin: 0; }
+.lede em { font-style: normal; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--yolk) 55%, transparent) 62%); }
+
+.sect { padding-block: 38px 12px; }
+.sect h2 { font: 900 clamp(2.2rem, 6vw, 3.4rem)/.95 var(--display); margin: 0 0 6px; text-transform: uppercase; text-shadow: 3px 3px 0 var(--yolk); }
+.sect .num { font: 700 .8rem/1 var(--type); letter-spacing: .14em; text-transform: uppercase; color: var(--violet); display: block; margin-bottom: 8px; }
+.sect p.sub { margin: 0; font: 400 .92rem/1.45 var(--type); color: var(--muted); max-width: 58ch; }
+.prose { max-width: 66ch; } .prose p { margin: 0 0 12px; }
+
+.btn { font: 700 .9rem/1 var(--type); letter-spacing: .04em; padding: 11px 16px; border: 2px solid var(--toner); background: var(--sheet); color: var(--toner); cursor: pointer; box-shadow: 3px 3px 0 var(--violet); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--violet); }
+.btn[aria-pressed=true] { background: var(--violet); color: #fff; border-color: var(--violet); box-shadow: 3px 3px 0 var(--yolk); }
+
+/* the bench: source → dongle → speakers */
+.bench { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; margin-top: 18px; }
+@media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--sheet); border: 2px solid var(--toner); padding: 16px; box-shadow: 5px 5px 0 var(--violet); }
+.card h3 { font: 700 .82rem/1 var(--type); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 12px; color: var(--muted); }
+.srcs { display: flex; flex-wrap: wrap; gap: 10px; }
+.note { font: 400 .84rem/1.45 var(--type); color: var(--muted); margin: 10px 0 0; }
+.note b { color: var(--toner); }
+canvas.spec { width: 100%; aspect-ratio: 16 / 7; display: block; background: color-mix(in srgb, var(--violet) 6%, var(--paper)); border: 1.5px solid var(--rule); margin-top: 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 400 .78rem var(--type); color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.chain { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 700 .8rem var(--type); letter-spacing: .06em; text-transform: uppercase; margin-top: 12px; color: var(--muted); }
+.chain .on { color: var(--violet); }
+.bypass { font: 700 .82rem var(--type); display: inline-flex; gap: 8px; align-items: center; cursor: pointer; margin-top: 12px; }
+.bypass input { width: 18px; height: 18px; accent-color: var(--violet); }
+.hands-box { margin-top: 16px; border-top: 1.5px dashed var(--rule); padding-top: 12px; }
+.err { color: var(--red); font: 400 .86rem var(--type); }
+
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 760px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.pair h3 { font: 900 1.6rem/1 var(--display); text-transform: uppercase; margin: 0 0 8px; }
+.list { display: grid; gap: 12px; margin-top: 12px; }
+.item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 12px; align-items: start; background: var(--sheet); border: 1.5px solid var(--toner); padding: 12px 14px; }
+.item .idg-icon { width: 34px; height: 34px; color: var(--toner); grid-row: span 2; }
+.item b { font-size: 1.05rem; }
+.item p { margin: 0; color: var(--muted); font-size: .94rem; }
+footer { margin-top: 48px; padding-block: 22px 40px; border-top: 2px solid var(--toner); font: 400 .86rem/1.5 var(--type); color: var(--muted); }
+footer a { color: inherit; }
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap">
+  <div class="kicker"><span>From megaZINE</span><a href="https://linglab.org/invisiblehands/">Sibling of Invisible Hands</a><a href="https://github.com/samuelling/InvisibleDongles">Source</a></div>
+  <div class="brandrow"><span id="hero"></span><h1 class="logo"><span>Invisible</span><span class="lc">Dongles</span></h1></div>
+  <p class="lede">Snap one app's sound engine into another. <em>Your sound goes in, comes out changed,</em> and never leaves your page.</p>
+</div></header>
+
+<main class="wrap">
+  <section class="sect" id="try">
+    <span class="num">01 · Try one</span>
+    <h2>Your voice through a crest</h2>
+    <p class="sub">The first dongle is Jan Brascamp's airway model: a crane's windpipe, or the hollow crest of Parasaurolophus, running live on whatever you plug in.</p>
+    <div class="bench">
+      <div class="card">
+        <h3>1 · Pick a sound</h3>
+        <div class="srcs" role="group" aria-label="Sound source">
+          <button class="btn" data-src="mic" aria-pressed="false">Microphone</button>
+          <button class="btn" data-src="flap" aria-pressed="false">A buzzing flap</button>
+          <button class="btn" data-src="file" aria-pressed="false">A sound file…</button>
+          <input id="file" type="file" accept="audio/*" hidden>
+        </div>
+        <p class="note"><b>Wear headphones.</b> The adult crest sits around 30 to 100 Hz, which laptop and phone speakers barely play, and a microphone near speakers howls.</p>
+        <div class="chain" aria-hidden="true"><span id="cSrc">no sound</span> → <span class="on">crest dongle</span> → <span>your ears</span></div>
+        <label class="bypass"><input type="checkbox" id="bypass"> Unplug the dongle (hear the sound as it goes in)</label>
+        <canvas class="spec" id="spec" width="900" height="394" aria-label="Spectrum of what you hear, with the airway's resonances marked"></canvas>
+        <div class="legend"><span><i style="background:var(--violet)"></i>what comes out</span><span><i style="background:var(--red)"></i>the airway's resonances</span></div>
+        <p class="err" id="err" hidden></p>
+      </div>
+      <div class="card">
+        <h3>2 · Turn the dongle</h3>
+        <div id="knobs"><p class="note">Loading the dongle…</p></div>
+        <div class="hands-box" id="handsBox" hidden>
+          <p class="note" style="margin:0 0 8px">Let someone else turn these knobs, from anywhere, with <a href="https://linglab.org/invisiblehands/">Invisible Hands</a>:</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect" id="what">
+    <span class="num">02 · What it is</span>
+    <h2>Lend a lens, not a photo</h2>
+    <div class="prose">
+      <p>Invisible Hands lets one app reach into another and turn its knobs. Only numbers travel. It can't carry sound.</p>
+      <p>Invisible Dongles carry the other thing: the machine that makes or bends the sound. A dongle is one small file of code at an address. Any web page that plays sound can plug it into its own audio, the way a camera takes another maker's lens. The page's sound runs through the dongle right there, in the page. Nothing is streamed and nothing is sent anywhere.</p>
+      <p>The two fit together. The dongle does the sound; its knobs can be handed to Invisible Hands, so someone in another city, or MEGA·CV, can stretch your crest while you talk.</p>
+    </div>
+  </section>
+
+  <section class="sect" id="use">
+    <span class="num">03 · Plug one in</span>
+    <h2>In your app</h2>
+    <p class="sub">One script, then three lines. Works anywhere Web Audio does, including inside an iPhone app's web view.</p>
+<pre><code>&lt;script src="https://linglab.org/invisibledongles/invisible-dongles.js"&gt;&lt;/script&gt;
+
+const crest = await InvisibleDongles.load(audioCtx,
+  'https://linglab.org/invisibledongles/dongles/crest/dongle.js');
+mic.connect(crest.input);
+crest.output.connect(audioCtx.destination);
+
+crest.preset('Adult, narrow');        // or crest.set('length', 1.5)
+settings.append(InvisibleDongles.panel(crest));   // sliders, presets, credit</code></pre>
+    <div class="prose" style="margin-top:14px">
+      <p>To hand the knobs to Invisible Hands, add them to your list: <code>InvisibleHands.create({ params: [...mine, ...crest.handsParams()] })</code>, and pass <code>{ hands }</code> to the panel so each knob wears the mark.</p>
+      <p>To let people swap dongles, use a socket: <code>const s = InvisibleDongles.socket(audioCtx, { empty: 'mute' })</code>, then <code>s.plug(url)</code> and <code>s.unplug()</code>. Use <code>'mute'</code> wherever the raw sound must never reach the speakers.</p>
+      <p><b>A dongle is code that runs in your page</b>, with your page's access to the microphone. Plug in only dongles you trust, and keep a copy in your own app (as Witness does) rather than loading one from an address that could change.</p>
+    </div>
+  </section>
+
+  <section class="sect" id="make">
+    <span class="num">04 · Make one</span>
+    <h2>A dongle</h2>
+    <p class="sub">An ES module with a description and a <code>create()</code> that builds Web Audio nodes. The heavy lifting usually sits in an AudioWorklet next to it.</p>
+<pre><code>export default {
+  dongles: 1,                       // the format
+  id: 'crest', name: 'Crest', by: 'Jan Brascamp',
+  link: 'https://janbrascamp.github.io/windpipes-and-crests/',
+  kind: 'effect',                   // 'effect' (sound in, sound out) or 'source' (sound out)
+  worklet: './crest-worklet.js',    // loaded first, next to this file
+  params: [
+    { id: 'length', label: 'Airway length', min: 0.25, max: 3.2, value: 2.6, unit: 'm', curve: 'log' }
+  ],
+  presets: [{ name: 'Juvenile', values: { length: 0.4 } }],
+  create(ctx) {
+    const node = new AudioWorkletNode(ctx, 'invisible-dongle-crest');
+    return { input: node, output: node,
+      set(id, v) { node.parameters.get(id).setTargetAtTime(v, ctx.currentTime, 0.03); } };
+  }
+};</code></pre>
+    <p class="prose" style="margin-top:12px">The full rules are in <a href="INVISIBLE_DONGLES.md">INVISIBLE_DONGLES.md</a>. Give that file to your Claude and say <i>"make this app's sound engine a dongle"</i> or <i>"plug the crest dongle into this app"</i>.</p>
+  </section>
+
+  <section class="sect" id="list">
+    <span class="num">05 · On the shelf</span>
+    <div class="pair">
+      <div><h3>Dongles</h3><div class="list" id="dongleList"></div></div>
+      <div><h3>Apps that take them</h3><div class="list" id="hostList"></div></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  Invisible Dongles, format 1 · <a href="invisible-dongles.js">invisible-dongles.js</a> · <a href="INVISIBLE_DONGLES.md">INVISIBLE_DONGLES.md</a> · <a href="dongles.json">dongles.json</a> · <a href="https://github.com/samuelling/InvisibleDongles">GitHub</a><br>
+  Made by Sam with Claude, for megaZINE. The crest model is Jan Brascamp's.
+</div></footer>
+
+<script src="invisible-dongles.js"></script>
+<script src="https://linglab.org/invisiblehands/invisible-hands.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const hero = InvisibleDongles.icon({ size: 160 }); $('hero').replaceWith(hero);
+
+  // ---- the shelf ----
+  try {
+    const cat = await InvisibleDongles.catalogue('dongles.json');
+    for (const [list, items] of [[$('dongleList'), cat.dongles], [$('hostList'), cat.hosts]]) {
+      for (const it of items) {
+        const row = document.createElement('div'); row.className = 'item';
+        row.append(InvisibleDongles.icon({ size: 34 }));
+        const t = document.createElement('div'); const b = document.createElement('b');
+        const a = document.createElement('a'); a.href = it.url; a.textContent = it.name; b.append(a); t.append(b);
+        if (it.by) t.append(' · ' + it.by);
+        const p = document.createElement('p'); p.textContent = it.about;
+        row.append(t, p); list.append(row);
+      }
+    }
+  } catch (e) { $('dongleList').textContent = 'The list did not load.'; }
+
+  // ---- the bench ----
+  let ctx, crest, sock, dry, analyser, srcNode, srcStop, current = null, hands;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  ctx = new AC({ latencyHint: 'interactive' });
+  sock = InvisibleDongles.socket(ctx, { empty: 'pass' });
+  analyser = ctx.createAnalyser(); analyser.fftSize = 16384; analyser.smoothingTimeConstant = 0.6;
+  const out = ctx.createGain(); out.gain.value = 0.9;
+  sock.output.connect(out); out.connect(analyser); out.connect(ctx.destination);
+  try {
+    crest = await sock.plug('dongles/crest/dongle.js', { preset: 'Adult, narrow' });
+  } catch (e) { $('knobs').textContent = 'The dongle did not load: ' + e.message; return; }
+  crest.sleep(true);
+
+  // Invisible Hands: the crest's knobs, movable by anyone in the room
+  if (window.InvisibleHands) {
+    hands = InvisibleHands.create({ app: 'invisible-dongles', name: 'Invisible Dongles · Crest', params: crest.handsParams() });
+    $('handsBox').hidden = false; $('handsBox').append(hands.panel());
+  }
+  $('knobs').replaceChildren(InvisibleDongles.panel(crest, { hands }));
+  const presetBtn = [...document.querySelectorAll('.idg-presets button')].find(b => b.textContent === 'Adult, narrow');
+  if (presetBtn) presetBtn.setAttribute('aria-pressed', 'true');
+
+  $('bypass').addEventListener('change', async () => {
+    if ($('bypass').checked) sock.unplug(); else { await sock.plug(crest); crest.sleep(!current); }
+  });
+
+  function stopSource() { if (srcStop) srcStop(); srcStop = null; if (srcNode) { try { srcNode.disconnect(); } catch (e) {} } srcNode = null; current = null; crest.sleep(true); $('cSrc').textContent = 'no sound'; }
+
+  // a vibrating flap, like the source on Jan's page: a buzz whose pitch drifts slowly up and down
+  function flap() {
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.5;
+    const g = ctx.createGain(); g.gain.value = 0.25;
+    const t = ctx.currentTime;
+    o.frequency.setValueAtTime(110, t);
+    for (let k = 0; k < 40; k++) {                   // slow sweeps between 90 and 260 Hz, with puffs
+      const a = t + k * 3; o.frequency.exponentialRampToValueAtTime(k % 2 ? 95 : 250, a + 3);
+      g.gain.setValueAtTime(0.25, a); g.gain.linearRampToValueAtTime(0.16, a + 1.4); g.gain.linearRampToValueAtTime(0.25, a + 2.8);
+    }
+    const vib = ctx.createOscillator(); vib.frequency.value = 5.2; const vg = ctx.createGain(); vg.gain.value = 3;
+    vib.connect(vg).connect(o.frequency);
+    o.connect(lp).connect(g); o.start(); vib.start();
+    return [g, () => { o.stop(); vib.stop(); }];
+  }
+
+  async function use(kind) {
+    $('err').hidden = true;
+    await ctx.resume();
+    stopSource();
+    if (kind === 'mic') {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+        srcNode = ctx.createMediaStreamSource(stream);
+        srcStop = () => stream.getTracks().forEach(t => t.stop());
+        $('cSrc').textContent = 'your microphone';
+      } catch (e) { $('err').textContent = 'No microphone: ' + e.message; $('err').hidden = false; return; }
+    } else if (kind === 'flap') {
+      const [n, stop] = flap(); srcNode = n; srcStop = stop; $('cSrc').textContent = 'a buzzing flap';
+    } else if (kind === 'file') {
+      const f = await new Promise(res => { $('file').onchange = () => res($('file').files[0]); $('file').click(); });
+      if (!f) return;
+      try {
+        const buf = await ctx.decodeAudioData(await f.arrayBuffer());
+        const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start();
+        srcNode = s; srcStop = () => s.stop(); $('cSrc').textContent = f.name;
+      } catch (e) { $('err').textContent = 'Could not play that file.'; $('err').hidden = false; return; }
+    }
+    current = kind;
+    srcNode.connect(sock.input);
+    crest.sleep(false);
+    document.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.src === kind)));
+  }
+  document.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => {
+    if (b.getAttribute('aria-pressed') === 'true') { stopSource(); b.setAttribute('aria-pressed', 'false'); return; }
+    use(b.dataset.src);
+  }));
+
+  // ---- spectrum, with the airway's resonances in red ----
+  const cv = $('spec'), g2 = cv.getContext('2d'), bins = new Float32Array(analyser.frequencyBinCount);
+  const fLo = 20, fHi = 2000;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function draw() {
+    const W = cv.width, H = cv.height, x = f => W * Math.log(f / fLo) / Math.log(fHi / fLo);
+    g2.clearRect(0, 0, W, H);
+    g2.font = '20px "Courier Prime", monospace'; g2.fillStyle = css('--muted');
+    for (const f of [30, 50, 100, 200, 500, 1000]) { g2.fillRect(x(f), H - 26, 1, 8); g2.fillText(f >= 1000 ? f / 1000 + 'k' : f, x(f) + 4, H - 8); }
+    // resonances: odd multiples of c / 4L
+    const L = bypassed() ? 0 : crest.get('length');
+    if (L) {
+      g2.fillStyle = css('--red'); g2.globalAlpha = 0.55;
+      const F1 = 350 / (4 * L);
+      for (let k = 0; (2 * k + 1) * F1 < fHi; k++) g2.fillRect(x((2 * k + 1) * F1) - 1, 0, 2.5, H - 30);
+      g2.globalAlpha = 1;
+    }
+    analyser.getFloatFrequencyData(bins);
+    const hz = ctx.sampleRate / analyser.fftSize;
+    g2.beginPath();
+    for (let px = 0; px <= W; px += 2) {
+      const f = fLo * (fHi / fLo) ** (px / W), i = Math.round(f / hz);
+      let m = -140; for (let j = Math.max(1, i - 1); j <= i + 1; j++) m = Math.max(m, bins[j] ?? -140);
+      const y = (H - 30) * (1 - Math.min(1, Math.max(0, (m + 100) / 80)));
+      px ? g2.lineTo(px, y) : g2.moveTo(px, y);
+    }
+    g2.strokeStyle = css('--violet'); g2.lineWidth = 3; g2.stroke();
+    requestAnimationFrame(draw);
+  }
+  const bypassed = () => $('bypass').checked;
+  draw();
+})();
+</script>
+</body>
+</html>

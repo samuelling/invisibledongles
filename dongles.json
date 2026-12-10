@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "dongles": [
+    {
+      "id": "crest",
+      "name": "Crest",
+      "by": "Jan Brascamp",
+      "kind": "effect",
+      "url": "https://linglab.org/invisibledongles/dongles/crest/dongle.js",
+      "about": "Your voice through a crane's windpipe or a Parasaurolophus crest. Narrow passages pull it onto the tube's notes; wide ones only colour it."
+    }
+  ],
+  "hosts": [
+    {
+      "name": "Witness",
+      "url": "https://linglab.org/witness/",
+      "about": "The voice disguise from the evening news. Takes the crest as a third voice: talk like a dinosaur, face pixelated."
+    },
+    {
+      "name": "This page",
+      "url": "https://linglab.org/invisibledongles/#try",
+      "about": "A bench to try any dongle on a microphone, a buzzing flap or a sound file."
+    }
+  ]
+}
