@@ -3,7 +3,7 @@
 > **For the person reading this:** put this file in your project and tell your Claude one of:
 > *"Read INVISIBLE_DONGLES.md and plug the crest dongle into this app."* or
 > *"Read INVISIBLE_DONGLES.md and make this app's sound engine a dongle."*
-> Website: https://linglab.org/invisibledongles/ · Source: https://github.com/samuelling/InvisibleDongles
+> Website: https://linglab.org/invisibledongles/ · Source: https://github.com/samuelling/invisibledongles
 
 ---
 
